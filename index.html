@@ -6033,6 +6033,7 @@
         let totalMontoCuotas = 0;
         let resumenIngresos = {};
         let resumenEgresos = {};
+        let desgloseSueldosEgresos = { staff: 0, socios: 0 };
 
         const listadoSocios = ['Nacho', 'Lea', 'Mariano', 'Elias', 'Ernesto', 'Gym'];
 
@@ -6064,14 +6065,15 @@
 
           const listadoStrs = ['nacho','lea','mariano','elias','ernesto'];
           const esSocioText = listadoStrs.some(s => desc.includes(s) || cat.includes(s));
-          const pareceSueldo = tipo === 'sueldo' || cat.includes('sueldo') || cat.includes('honorario') || cat.includes('liquidac') || desc.includes('sueldo') || desc.includes('liquidac');
-          const esSueldo = cat === 'retiro socio' || (pareceSueldo && esSocioText);
+          const pareceSueldo = tipo === 'sueldo' || cat.includes('sueldo') || cat.includes('honorario') || cat.includes('liquidac') || desc.includes('sueldo') || desc.includes('liquidac') || cat.includes('staff') || desc.includes('staff');
+          const esSueldoSocio = cat === 'retiro' || cat === 'retiro socio' || cat.includes('retiro') || (pareceSueldo && esSocioText);
+          const esStaffGeneral = !esSueldoSocio && (cat.includes('staff') || cat.includes('liquidac') || cat.includes('profesor') || pareceSueldo);
 
           const catNombre = r.categoria || 'Otros';
-          if (esSueldo) {
+          if (esSueldoSocio) {
             liquidacion[operador].sueldo += monto;
             totalEgresosGeneral += monto;
-            resumenEgresos[catNombre] = (resumenEgresos[catNombre] || 0) + monto;
+            desgloseSueldosEgresos.socios += monto;
           } else if (tipo === 'ingreso') {
             totalIngresos += monto;
             const esCuota = (catNombre === 'Cuota') || cat.includes('cuota') || desc.includes('cuota');
@@ -6081,12 +6083,38 @@
             }
             liquidacion[operador].cobrado += monto;
             resumenIngresos[catNombre] = (resumenIngresos[catNombre] || 0) + monto;
-          } else if (tipo === 'egreso') {
+          } else if (tipo === 'egreso' || tipo === 'sueldo') {
             totalEgresosGeneral += monto;
             liquidacion[operador].gastado += monto;
-            resumenEgresos[catNombre] = (resumenEgresos[catNombre] || 0) + monto;
+            if (esStaffGeneral) {
+              desgloseSueldosEgresos.staff += monto;
+            } else {
+              resumenEgresos[catNombre] = (resumenEgresos[catNombre] || 0) + monto;
+            }
           }
         });
+
+        // Unificar Pago de Staff y Retiro de Socios en los gráficos y resúmenes de egresos
+        const totalSueldosStaffYSocios = desgloseSueldosEgresos.staff + desgloseSueldosEgresos.socios;
+        const etiquetaSueldosConsolidada = 'Staff & Sueldos Socios';
+        let subDetalleSueldos = '';
+
+        if (totalSueldosStaffYSocios > 0) {
+          delete resumenEgresos['Retiro'];
+          delete resumenEgresos['retiro socio'];
+          delete resumenEgresos['Retiro de Socios'];
+          delete resumenEgresos['Liquidacion'];
+          delete resumenEgresos['Liquidación Staff'];
+          delete resumenEgresos['Staff'];
+          delete resumenEgresos['Sueldos'];
+
+          resumenEgresos[etiquetaSueldosConsolidada] = totalSueldosStaffYSocios;
+
+          let partesSub = [];
+          if (desgloseSueldosEgresos.staff > 0) partesSub.push(`Staff: $${desgloseSueldosEgresos.staff.toLocaleString('es-AR')}`);
+          if (desgloseSueldosEgresos.socios > 0) partesSub.push(`Socios (profesores): $${desgloseSueldosEgresos.socios.toLocaleString('es-AR')}`);
+          subDetalleSueldos = partesSub.join(' · ');
+        }
 
         const resultadoNetoGlobal = totalIngresos - totalEgresosGeneral;
         const cuotaParteGanancia = resultadoNetoGlobal / listadoSocios.length;
@@ -6286,7 +6314,18 @@
           if (keysEgr.length === 0) {
             tbodyEgresos.innerHTML = '<tr><td colspan="2">No hay egresos.</td></tr>';
           } else {
-            tbodyEgresos.innerHTML = keysEgr.map(cat => `<tr><td><strong>${cat}</strong></td><td style="color: var(--danger-red); font-weight:700;">-${resumenEgresos[cat].toLocaleString('es-AR')}</td></tr>`).join('');
+            tbodyEgresos.innerHTML = keysEgr.map(cat => {
+              const esConsolidada = (cat === etiquetaSueldosConsolidada);
+              return `
+                <tr>
+                  <td style="padding: 9px 10px;">
+                    <strong>${cat}</strong>
+                    ${(esConsolidada && subDetalleSueldos) ? `<div style="font-size: 0.74rem; color: var(--text-dim); margin-top: 3px;">${subDetalleSueldos}</div>` : ''}
+                  </td>
+                  <td style="padding: 9px 10px; color: var(--danger-red); font-weight:700;">-${resumenEgresos[cat].toLocaleString('es-AR')}</td>
+                </tr>
+              `;
+            }).join('');
           }
         }
 
@@ -6326,12 +6365,27 @@
                     labels: keysEgr,
                     datasets: [{
                       data: valsEgr,
-                      backgroundColor: ['#ff4d4d', '#cc3d3d', '#ff8080', '#992e2e', '#661f1f', '#ffb3b3'],
+                      backgroundColor: ['#ff4d4d', '#fb923c', '#f59e0b', '#ec4899', '#a855f7', '#6366f1', '#06b6d4', '#10b981'],
                       borderWidth: 1,
                       borderColor: '#14141D'
                     }]
                   },
-                  options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#ccc', font: {size: 10} } } } }
+                  options: {
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: { position: 'bottom', labels: { color: '#ccc', font: {size: 10} } },
+                      tooltip: {
+                        callbacks: {
+                          afterLabel: function(context) {
+                            if (context.label === etiquetaSueldosConsolidada && subDetalleSueldos) {
+                              return subDetalleSueldos;
+                            }
+                            return '';
+                          }
+                        }
+                      }
+                    }
+                  }
                 });
               }
             }
