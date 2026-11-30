@@ -3438,19 +3438,8 @@
         limite.setDate(limite.getDate() - 45);
         const strLimite = limite.toISOString().split('T')[0];
 
-        // IMPORTANTE: ordenar descendente con límite amplio para que las asistencias más recientes (hoy, esta semana)
-        // se obtengan primero y no queden cortadas por el límite por defecto de 1000 filas de Supabase
-        const { data, error } = await _supabase
-          .from('asistencias')
-          .select('alumno_id, fecha')
-          .gte('fecha', strLimite)
-          .order('fecha', { ascending: false })
-          .limit(5000);
-
-        if (error) {
-            if (listaRiesgo) listaRiesgo.innerHTML = `<div style="color: var(--danger-red);">Error: ${error.message}</div>`;
-            return;
-        }
+        // Traer asistencias paginadas para los últimos 45 días sin truncamiento
+        const data = await traerAsistenciasPaginadas(strLimite, null);
 
         const ultimasAsistencias = {};
 
@@ -4338,6 +4327,42 @@
       renderizarListaAlumnos(alumnosFiltradosCache);
     }
 
+    // Helper para traer la totalidad de asistencias superando el tope de 1000 filas de PostgREST
+    async function traerAsistenciasPaginadas(fechaDesde, fechaHasta) {
+      let todas = [];
+      let desde = 0;
+      const paso = 1000;
+      let seguir = true;
+
+      while (seguir) {
+        let q = _supabase
+          .from('asistencias')
+          .select('id, alumno_id, fecha')
+          .order('fecha', { ascending: false })
+          .range(desde, desde + paso - 1);
+
+        if (fechaDesde) q = q.gte('fecha', fechaDesde);
+        if (fechaHasta) q = q.lte('fecha', fechaHasta);
+
+        const { data, error } = await q;
+        if (error) {
+          console.error("Error al traer asistencias paginadas:", error);
+          break;
+        }
+        if (data && data.length > 0) {
+          todas.push(...data);
+          if (data.length < paso) {
+            seguir = false;
+          } else {
+            desde += paso;
+          }
+        } else {
+          seguir = false;
+        }
+      }
+      return todas;
+    }
+
     async function cargarAsistencias() {
       const fechaSelInput = document.getElementById('fechaAsistencia');
       if (!fechaSelInput || !fechaSelInput.value) return;
@@ -4373,18 +4398,9 @@
         try { await cargarTurnosSupabase(); } catch (e) { console.warn("Error cargando turnos:", e); }
       }
 
-      const { data, error } = await _supabase
-        .from('asistencias')
-        .select('id, alumno_id, fecha')
-        .gte('fecha', fechaInicio)
-        .lte('fecha', fechaFin);
-
-      if (error) {
-        console.error("Error al traer asistencias de Supabase:", error);
-        asistenciasMesData = [];
-      } else {
-        asistenciasMesData = data || [];
-      }
+      // Consulta con paginación automática para nunca quedar limitado por el tope de 1000 filas de Supabase
+      const data = await traerAsistenciasPaginadas(fechaInicio, fechaFin);
+      asistenciasMesData = data || [];
 
       actualizarBotonFeriadoUI();
       poblarSelectProfesorAsistencias();
@@ -5776,14 +5792,32 @@
         .insert([{ alumno_id: alumnoId, fecha: fechaSel }]);
 
       if (error) {
-        // Revertir optimismo
-        asistenciasMesData = asistenciasMesData.filter(ast => !(String(ast.alumno_id) === String(alumnoId) && String(ast.fecha) === String(fechaSel)));
-        filtrarAsistencias();
         if (error.code === '23505') {
-          alert('El alumno ya tiene registrado el presente para esta fecha.');
-        } else {
-          alert('Error al registrar asistencia: ' + error.message);
+          // El presente ya existía en la base de datos: asegurar que quede en memoria y en pantalla como Presente
+          if (!asistenciasMesData.some(ast => String(ast.alumno_id) === String(alumnoId) && String(ast.fecha) === String(fechaSel))) {
+            asistenciasMesData.push(nuevoRegistro);
+          }
+          if (typeof asistenciasCronoData !== 'undefined' && Array.isArray(asistenciasCronoData)) {
+            if (!asistenciasCronoData.some(ast => String(ast.alumno_id) === String(alumnoId) && String(ast.fecha) === String(fechaSel))) {
+              asistenciasCronoData.push(nuevoRegistro);
+            }
+          }
+          filtrarAsistencias();
+          if (typeof renderizarCronogramaDinamico === 'function') renderizarCronogramaDinamico();
+          if (typeof renderizarListaAlumnos === 'function' && Array.isArray(alumnosFiltradosCache) && alumnosFiltradosCache.length > 0) {
+            renderizarListaAlumnos(alumnosFiltradosCache);
+          }
+          alert('El alumno ya tenía registrado el presente en la base de datos. Se actualizó la vista.');
+          return;
         }
+
+        // Revertir optimismo solo ante otros errores
+        asistenciasMesData = asistenciasMesData.filter(ast => !(String(ast.alumno_id) === String(alumnoId) && String(ast.fecha) === String(fechaSel)));
+        if (typeof asistenciasCronoData !== 'undefined' && Array.isArray(asistenciasCronoData)) {
+          asistenciasCronoData = asistenciasCronoData.filter(ast => !(String(ast.alumno_id) === String(alumnoId) && String(ast.fecha) === String(fechaSel)));
+        }
+        filtrarAsistencias();
+        alert('Error al registrar asistencia: ' + error.message);
       }
     }
 
@@ -7762,8 +7796,8 @@ function renderizarLibroDiario(esCargarMas) {
         const dFin = new Date(hoyD);
         dFin.setDate(dFin.getDate() + 10);
         const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const { data, error } = await _supabase.from('asistencias').select('id, alumno_id, fecha').gte('fecha', fmt(desde)).lte('fecha', fmt(dFin));
-        if (!error && data) asistenciasCronoData = data;
+        const data = await traerAsistenciasPaginadas(fmt(desde), fmt(dFin));
+        if (data) asistenciasCronoData = data;
       } catch (e) {
         console.warn('No se pudieron cargar las asistencias del cronograma:', e);
       }
@@ -7914,12 +7948,14 @@ function renderizarLibroDiario(esCargarMas) {
           .insert([{ alumno_id: alumnoId, fecha: fechaISO }]);
 
         if (error) {
-          quitarLocal();
-          refrescar();
-          if (error.code !== '23505') {
-            alert('Error al marcar presente: ' + error.message);
+          if (error.code === '23505') {
+            // El presente ya existía en la base de datos: asegurar que quede como Presente
+            agregarLocal();
+            refrescar();
           } else {
-            await cargarAsistenciasCrono(true);
+            quitarLocal();
+            refrescar();
+            alert('Error al marcar presente: ' + error.message);
           }
         }
       }
