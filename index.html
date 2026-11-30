@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>From The Ground - Gestión Integral</title>
   <link rel="icon" href="favicon.png" type="image/png">
   <!-- CONFIGURACIÓN PWA (APP MÓVIL) -->
@@ -84,6 +84,11 @@
       border-color: #757575;
       box-shadow: 0 2px 4px rgba(0,0,0,0.05);
     }
+
+    .nav-buscar-inner { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
+    .nav-salir-mobile { display: none; }
+    html { -webkit-text-size-adjust: 100%; }
+    button, .btn, .nav-btn, .tab-btn, select, input { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
     main { flex: 1; min-width: 0; padding: 32px; }
     .section-page { display: none; }
@@ -517,54 +522,140 @@
         flex-direction: column !important;
       }
       
-      /* Menú Lateral se vuelve horizontal arriba */
+      /* === BARRA DE NAVEGACIÓN INFERIOR (estilo app) === */
       aside {
+        position: fixed !important;
+        top: auto !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        right: 0 !important;
         width: 100% !important;
+        min-width: 0 !important;
         height: auto !important;
         flex-direction: row !important;
-        padding: 10px !important;
+        padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) 6px !important;
         overflow-x: auto !important;
+        overflow-y: hidden !important;
         white-space: nowrap !important;
-        position: sticky !important;
-        top: 0 !important;
-        z-index: 1000 !important;
+        z-index: 900 !important;
         border-right: none !important;
-        border-bottom: 2px solid var(--neon-green) !important;
-        gap: 10px !important;
-        align-items: center !important;
+        border-bottom: none !important;
+        border-top: 2px solid var(--neon-green) !important;
+        box-shadow: 0 -4px 16px rgba(0,0,0,0.35) !important;
+        gap: 0 !important;
+        align-items: stretch !important;
+        scrollbar-width: none !important;
+        -webkit-overflow-scrolling: touch;
       }
-      
+      aside::-webkit-scrollbar { display: none; }
+
       aside div:first-child { 
-        display: none !important; /* Ocultar el logo en el menu horizontal para ahorrar espacio */
+        display: none !important; /* Ocultar el logo en la barra inferior */
       }
       
       aside nav {
         flex-direction: row !important;
-        gap: 8px !important;
+        gap: 4px !important;
+        flex-wrap: nowrap !important;
       }
       
       aside .nav-btn {
-        font-size: 0.85rem !important;
-        padding: 8px 12px !important;
+        flex: 0 0 auto !important;
+        min-width: 68px !important;
+        padding: 6px 8px !important;
+        margin: 0 !important;
+        text-align: center !important;
         white-space: nowrap !important;
+        border-radius: 12px !important;
       }
+      aside .nav-btn .ni { display: block; font-size: 1.35rem; line-height: 1.2; }
+      aside .nav-btn .nl { display: block; font-size: 0.66rem; line-height: 1.2; font-weight: 700; }
+      aside .nav-btn .nl[data-short] { font-size: 0; }
+      aside .nav-btn .nl[data-short]::after { content: attr(data-short); font-size: 0.66rem; }
+      aside .nav-buscar-inner, aside .nav-buscar-inner > span:not(.kbd-hint) { display: block !important; width: auto; }
+      aside .kbd-hint { display: none !important; }
+      aside .nav-salir-mobile { display: block; margin-left: 4px !important; }
       
       #userProfile { 
         display: none !important; 
       }
 
-      /* Contenedor principal */
+      /* Contenedor principal (deja lugar a la barra inferior) */
       main {
         margin-left: 0 !important;
         width: 100% !important;
-        padding: 15px 10px !important;
+        padding: calc(12px + env(safe-area-inset-top)) 10px calc(90px + env(safe-area-inset-bottom)) 10px !important;
       }
+
+      h1 { font-size: 1.3rem !important; line-height: 1.25; }
+      h3 { font-size: 1.05rem; }
+
+      /* Toasts por encima de la barra inferior */
+      #toast-container {
+        bottom: calc(80px + env(safe-area-inset-bottom)) !important;
+        left: 10px !important;
+        right: 10px !important;
+      }
+
+      /* Elementos táctiles más cómodos */
+      .btn, .tab-btn { min-height: 42px; }
+      input, select { min-height: 42px; }
+      input[type="checkbox"], input[type="radio"] { min-height: 0; }
+
+      /* Listas sin scroll interno: se usa el scroll normal de la página */
+      ul { max-height: none !important; overflow: visible !important; }
+
+      /* Pestañas de Clientes: carrusel horizontal */
+      .tabs-clientes {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 8px !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+      }
+      .tabs-clientes::-webkit-scrollbar { display: none; }
+      .tab-btn { white-space: nowrap; flex: 0 0 auto; }
+
+      /* Filtros de Clientes a lo ancho */
+      #buscador, #filtroMontoAlumnos { width: 100% !important; flex: 1 1 100% !important; }
+      #filtroFechaAlumnos, #filtroProfesorAlumnos, #filtroCobradorAlumnos, #filtroEstadoCliente {
+        flex: 1 1 calc(50% - 8px) !important;
+        min-width: 0 !important;
+        width: auto !important;
+      }
+
+      /* Tarjetas de cliente: info arriba y botones en grilla de 2 columnas */
+      #alumnosSection li > div:first-child > .info-cliente { min-width: 0 !important; flex: 1 1 100% !important; }
+      #alumnosSection li > div:first-child > .info-cliente + div {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px !important;
+        width: 100%;
+      }
+      #alumnosSection li > div:first-child > .info-cliente + div .btn,
+      #alumnosSection li > div:first-child > .info-cliente + div a.btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+        min-height: 42px;
+        font-size: 0.85rem !important;
+      }
+
+      /* Panel de cobro: campos apilados a lo ancho */
+      [id^="panel-cobro-"] input:not([type="checkbox"]),
+      [id^="panel-cobro-"] select { width: 100% !important; flex: 1 1 100%; }
+      [id^="panel-cobro-"] > div, [id^="panel-cobro-"] div { max-width: 100%; }
+      [id^="panel-cobro-"] .btn { flex: 1 1 calc(50% - 8px); }
 
       /* Cuadrículas apilables */
       .metrics-grid {
-        grid-template-columns: 1fr !important;
-        gap: 12px !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 10px !important;
       }
+      .metrics-grid > .metric-card { padding: 12px !important; }
+      .metrics-grid > .metric-card:last-child:nth-child(odd),
+      #cardMetricaTotal, #cardMetricaPorcentaje { grid-column: 1 / -1; }
+      .metric-card .val { font-size: 1.35rem; }
       
       .dashboard-grid {
         grid-template-columns: 1fr !important;
@@ -629,11 +720,33 @@
         min-width: 650px !important; /* Evita que las columnas se aplasten */
       }
       
-      /* Modales ajustados a pantalla chica */
+      /* Modales como "hoja inferior" (bottom sheet) en celular */
+      .modal-overlay {
+        align-items: flex-end !important;
+      }
       .modal-content {
-        width: 95% !important;
-        margin: 10px auto !important;
-        padding: 15px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 16px 14px calc(18px + env(safe-area-inset-bottom)) 14px !important;
+        border-radius: 18px 18px 0 0 !important;
+        max-height: 92vh !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+        animation: ftgSheetUp 0.22s ease-out;
+      }
+      @keyframes ftgSheetUp {
+        from { transform: translateY(40px); opacity: 0.6; }
+        to { transform: translateY(0); opacity: 1; }
+      }
+      /* Encabezado de modal (título + ✕) se mantiene en fila */
+      .modal-content > div[style*="border-bottom"] {
+        flex-direction: row !important;
+        align-items: center !important;
+      }
+      .modal-content > div[style*="border-bottom"] > button {
+        width: auto !important;
+        margin: 0 !important;
       }
     }
     
@@ -725,20 +838,23 @@
       <img src="logo.png" alt="FTG Logo" style="max-width: 100%; height: 60px; object-fit: contain;">
     </div>
     <nav>
-      <button class="nav-btn" style="background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(0, 0, 0, 0.25); font-weight: 800; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;" onclick="abrirBuscadorUniversal()" title="Buscar cualquier alumno rápidamente (Atajo: Ctrl + K)">
-        <span>🔍 Buscador Rápido</span>
-        <span style="font-size: 0.7rem; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px;">Ctrl+K</span>
+      <button class="nav-btn nav-buscar" style="background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(0, 0, 0, 0.25); font-weight: 800; margin-bottom: 4px;" onclick="abrirBuscadorUniversal()" title="Buscar cualquier alumno rápidamente (Atajo: Ctrl + K)">
+        <span class="nav-buscar-inner">
+          <span><span class="ni">🔍</span> <span class="nl" data-short="Buscar">Buscador Rápido</span></span>
+          <span class="kbd-hint" style="font-size: 0.7rem; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px;">Ctrl+K</span>
+        </span>
       </button>
-      <button class="nav-btn active" onclick="cambiarSeccion('alumnosSection', this)">👥 Clientes</button>
-      <button class="nav-btn" onclick="cambiarSeccion('asistenciasSection', this)">📅 Asistencias</button>
-      <button class="nav-btn" onclick="cambiarSeccion('cronogramaSection', this)">⏰ Cronograma</button>
-      <button class="nav-btn" onclick="cambiarSeccion('planesSection', this)">🔄 Renovación de Planes</button>
-      <button class="nav-btn" onclick="cambiarSeccion('libroDiarioSection', this)">📔 Libro Diario</button>
-      <button class="nav-btn" onclick="cambiarSeccion('cierreMensualSection', this)">📊 Cierre Mensual</button>
-      <button class="nav-btn" onclick="cambiarSeccion('staffSection', this)">👥 Staff & Liquidación</button>
-      <button class="nav-btn" id="btnNavNutricion" onclick="cambiarSeccion('nutricionSection', this)" style="display: none;">🍎 Nutrición</button>
-      <button class="nav-btn" id="btnNavClasesProf" onclick="cambiarSeccion('clasesProfSection', this)" style="display: none;">🥋 Clases Profesionales</button>
-      <button class="nav-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1BV_L2nGGubO90q6mhAMWX573vl-CsqvPmCpdSw3O7dE/edit?gid=0#gid=0', '_blank')">🏋️‍♂️ 🔗 Link de ejercicios</button>
+      <button class="nav-btn active" onclick="cambiarSeccion('alumnosSection', this)"><span class="ni">👥</span> <span class="nl">Clientes</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('asistenciasSection', this)"><span class="ni">📅</span> <span class="nl" data-short="Asist.">Asistencias</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('cronogramaSection', this)"><span class="ni">⏰</span> <span class="nl" data-short="Crono">Cronograma</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('planesSection', this)"><span class="ni">🔄</span> <span class="nl" data-short="Planes">Renovación de Planes</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('libroDiarioSection', this)"><span class="ni">📔</span> <span class="nl" data-short="Libro">Libro Diario</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('cierreMensualSection', this)"><span class="ni">📊</span> <span class="nl" data-short="Cierre">Cierre Mensual</span></button>
+      <button class="nav-btn" onclick="cambiarSeccion('staffSection', this)"><span class="ni">👥</span> <span class="nl" data-short="Staff">Staff & Liquidación</span></button>
+      <button class="nav-btn" id="btnNavNutricion" onclick="cambiarSeccion('nutricionSection', this)" style="display: none;"><span class="ni">🍎</span> <span class="nl" data-short="Nutri">Nutrición</span></button>
+      <button class="nav-btn" id="btnNavClasesProf" onclick="cambiarSeccion('clasesProfSection', this)" style="display: none;"><span class="ni">🥋</span> <span class="nl" data-short="Clases">Clases Profesionales</span></button>
+      <button class="nav-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1BV_L2nGGubO90q6mhAMWX573vl-CsqvPmCpdSw3O7dE/edit?gid=0#gid=0', '_blank')"><span class="ni">🏋️‍♂️</span> <span class="nl" data-short="Rutinas">🔗 Link de ejercicios</span></button>
+      <button class="nav-btn nav-salir-mobile" onclick="if (confirm('¿Cerrar sesión?')) cerrarSesion()"><span class="ni">🚪</span> <span class="nl">Salir</span></button>
     </nav>
     
     <div id="userProfile" style="margin-top: auto; padding-top: 16px; border-top: 1px solid #757575; font-size: 0.85rem; color: #000;">
@@ -3004,14 +3120,14 @@
 
         if (esNutri) {
             document.querySelectorAll('.nav-btn').forEach(b => {
-                if(b.id !== 'btnNavNutricion' && !b.innerText.includes('Cerrar Ses')) {
+                if(b.id !== 'btnNavNutricion' && !b.classList.contains('nav-salir-mobile') && !b.innerText.includes('Cerrar Ses')) {
                     b.style.display = 'none';
                 }
             });
         }
         if (esProfClases && !esSuperAdmin) {
             document.querySelectorAll('.nav-btn').forEach(b => {
-                if(b.id !== 'btnNavClasesProf' && !b.innerText.includes('Cerrar Ses')) {
+                if(b.id !== 'btnNavClasesProf' && !b.classList.contains('nav-salir-mobile') && !b.innerText.includes('Cerrar Ses')) {
                     b.style.display = 'none';
                 }
             });
@@ -3319,6 +3435,13 @@
       document.getElementById(idSeccion).classList.add('active');
       if (btn) btn.classList.add('active');
 
+      // En celular: volver arriba y centrar la pestaña activa en la barra inferior
+      if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) {
+        window.scrollTo(0, 0);
+        if (btn && btn.scrollIntoView) {
+          try { btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+        }
+      }
       if (idSeccion === 'libroDiarioSection') {
         renderizarLibroDiario();
         cargarLibroDiario();

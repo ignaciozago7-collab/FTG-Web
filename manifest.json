@@ -2,12 +2,13 @@
   "name": "From The Ground - FTG Fitness",
   "short_name": "FTG Fitness",
   "description": "Sistema de Gestión Integral FTG Fitness",
+  "id": "./index.html",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#1B1B26",
   "theme_color": "#1B1B26",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "lang": "es-AR",
   "icons": [
     {
