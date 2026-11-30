@@ -801,6 +801,7 @@
               <option value="activos">Solo Activos</option>
               <option value="inactivos">🌴 Inactivos</option>
               <option value="bonificados">🎁 Bonificados</option>
+              <option value="deuda">⚠️ Con Deuda Trasladada</option>
             </select>
             <input type="number" id="filtroMontoAlumnos" placeholder="Valor $" oninput="filtrarAlumnosDebounced()" style="width: 100px;">
           </div>
@@ -2012,6 +2013,14 @@
           <input type="text" id="editClienteBonificadoMotivo" placeholder="Ej: Staff, canje, familiar...">
         </div>
 
+        <div id="bloqueDeudaFicha" style="background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.82rem; font-weight: 700; color: #fbbf24;">⏳ Cuota no pagada / Deuda acumulada:</span>
+            <button type="button" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.75rem; border-color: #f59e0b; color: #fbbf24;" onclick="abrirModalTrasladarDeudaDesdeFicha()">⚙️ Modificar / Trasladar</button>
+          </div>
+          <div id="infoDeudaFicha" style="font-size: 0.8rem; color: var(--text-dim);">Sin deuda registrada.</div>
+        </div>
+
         <div style="display: flex; flex-direction: column; gap: 4px;">
           <span style="font-size: 0.78rem; color: var(--text-dim);">📜 Historial de estados:</span>
           <div id="historialEstadosFicha" style="max-height: 110px; overflow-y: auto;"></div>
@@ -2026,6 +2035,47 @@
       <div style="display: flex; gap: 8px; margin-top: 12px;">
         <button class="btn btn-outline" style="flex: 1;" onclick="cerrarModalEditCliente()">Cancelar</button>
         <button class="btn" style="flex: 1; font-weight: bold;" onclick="guardarEdicionCliente()">💾 Guardar Ficha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TRASLADAR DEUDA / REGISTRAR MES NO PAGADO -->
+  <div id="modalTrasladarDeuda" class="modal-overlay">
+    <div class="modal-content" style="max-width: 440px; width: 95%;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; margin-bottom: 12px;">
+        <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">⏳ Trasladar Cuota / Deuda</h3>
+        <button class="btn btn-outline" style="padding: 4px 10px;" onclick="cerrarModalTrasladarDeuda()">✕</button>
+      </div>
+      <input type="hidden" id="deudaAlumnoId">
+      
+      <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 10px; margin-bottom: 12px;">
+        <div style="font-size: 0.95rem; font-weight: 700; color: #fff;" id="deudaAlumnoNombreDesc">Alumno</div>
+        <div style="font-size: 0.78rem; color: var(--text-dim); margin-top: 3px;" id="deudaAlumnoSubDesc">Cuota base mensual: $0</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px;">
+        <label style="font-size: 0.8rem; color: var(--text-dim);">Monto que queda debiendo ($):</label>
+        <input type="number" id="deudaMontoInput" placeholder="Monto adeudado" style="font-size: 1rem; font-weight: 700; color: #fbbf24;">
+        <span style="font-size: 0.74rem; color: var(--text-dim);">Por defecto se carga la cuota del mes, pero podés ajustar el valor si corresponde.</span>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px;">
+        <label style="font-size: 0.8rem; color: var(--text-dim);">Motivo del traslado:</label>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+          <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 0.75rem;" onclick="setMotivoDeudaRapido('Paga doble el mes que viene')">Paga doble el mes que viene</button>
+          <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 0.75rem;" onclick="setMotivoDeudaRapido('Fuerza mayor / Problema personal')">Fuerza mayor</button>
+          <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 0.75rem;" onclick="setMotivoDeudaRapido('De viaje / Avisó con tiempo')">De viaje / Avisó</button>
+          <button type="button" class="btn btn-outline" style="padding: 3px 8px; font-size: 0.75rem;" onclick="setMotivoDeudaRapido('Se olvidó / Pagará en breve')">Se olvidó</button>
+        </div>
+        <input type="text" id="deudaMotivoInput" placeholder="Escribe o selecciona el motivo...">
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+        <button type="button" class="btn btn-danger" id="btnLimpiarDeuda" style="display: none; padding: 7px 12px; font-size: 0.82rem;" onclick="limpiarDeudaAlumno()">🗑️ Quitar Deuda</button>
+        <div style="display: flex; gap: 8px; margin-left: auto;">
+          <button type="button" class="btn btn-outline" style="padding: 7px 12px; font-size: 0.85rem;" onclick="cerrarModalTrasladarDeuda()">Cancelar</button>
+          <button type="button" class="btn" style="padding: 7px 16px; font-size: 0.85rem; font-weight: 700; background: var(--neon-green); color: #000;" onclick="guardarTrasladoDeuda()">💾 Guardar Deuda</button>
+        </div>
       </div>
     </div>
   </div>
@@ -4005,6 +4055,9 @@
             tagEstado = `<span style="color: var(--danger-red); border: 1px solid var(--danger-red); background-color: rgba(255, 83, 83, 0.1); font-size: 0.73rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;">⏳ Pendiente</span>`;
           }
 
+          const deudaNum = parseFloat(a.deuda_acumulada) || 0;
+          const tieneDeuda = deudaNum > 0;
+
           let botonesAccion = '';
           if (esExento) {
             // Bonificados y pausados no tienen cobro pendiente ni reclamo WSP
@@ -4013,6 +4066,7 @@
           } else {
             botonesAccion += `
               <button class="btn" style="padding: 6px 14px; border-radius: 8px; font-size: 0.83rem; font-weight: 700; box-shadow: 0 2px 8px rgba(149, 255, 83, 0.2);" onclick="togglePanelCobroAlumno('${a.id}')">💳 Cobrar</button>
+              <button class="btn btn-outline" style="padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; border-color: ${tieneDeuda ? '#f59e0b' : 'rgba(255,255,255,0.2)'}; color: ${tieneDeuda ? '#fbbf24' : 'var(--text-dim)'};" onclick="abrirModalTrasladarDeuda('${a.id}')" title="Anotar que no pagó este mes y trasladar la cuota al mes siguiente">⏳ ${tieneDeuda ? 'Editar Deuda' : 'Trasladar Deuda'}</button>
               <a href="https://wa.me/?text=${encodeURIComponent(`Hola ${a.nombre}, buenos dias 😊\nTe escribimos para consultarte ¿por casualidad realizaste el pago del mes? Puede que se nos haya pasado anotarlo o simplemente no tengamos el registro aún.\nNo hay ningún apuro, es solo para confirmar y organizar los controles. 🙌\n\n¡Muchas gracias y saludos! ✨`)}" target="_blank" class="btn" style="background: #25D366; color: #000; font-weight: bold; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 8px; font-size: 0.82rem;" title="Reclamar Pago por WhatsApp">💬 WSP</a>
             `;
           }
@@ -4034,6 +4088,7 @@
                     <span style="font-size: 0.85rem; font-weight: 700; color: ${esBonif ? '#c084fc' : (estaPagado ? 'var(--neon-green)' : '#fff')}; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 6px;">
                       ${esBonif ? 'Bonificado' : `$${montoNum.toLocaleString('es-AR')}`}
                     </span>
+                    ${tieneDeuda ? `<span onclick="abrirModalTrasladarDeuda('${a.id}')" style="cursor: pointer; color: #f59e0b; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;" title="Arrastra deuda de mes anterior: $${deudaNum.toLocaleString('es-AR')}${a.deuda_motivo ? ' · Motivo: ' + escHtmlEstado(a.deuda_motivo) : ''}">⚠️ Debe mes ant: $${deudaNum.toLocaleString('es-AR')}</span>` : ''}
                     ${a.inactivo ? `<span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.73rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;" title="${a.inactivo_motivo ? escHtmlEstado(a.inactivo_motivo) : 'Inactivo temporal'} — clic para abrir la ficha">🌴 Inactivo${diasInactivo !== null ? ` hace ${diasInactivo} d` : ''}</span>` : ''}
                   </div>
                   
@@ -4041,6 +4096,11 @@
                     <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 2px 8px; border-radius: 6px; color: ${tieneProfe ? '#cbd5e1' : 'var(--text-dim)'};" title="Clic para cambiar profesor">
                       👨‍🏫 ${tieneProfe ? `Prof: <strong style="color:#fff;">${a.profesor_cargo}</strong>` : 'Sin profe asignado'}
                     </span>
+                    ${tieneDeuda ? `
+                      <span onclick="abrirModalTrasladarDeuda('${a.id}')" style="cursor: pointer; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 2px 8px; border-radius: 6px;" title="Clic para ver o editar motivo de la deuda">
+                        ⏳ Deuda acumulada: <strong>$${deudaNum.toLocaleString('es-AR')}</strong>${a.deuda_motivo ? ` · Motivo: <span style="color:#fff;">${escHtmlEstado(a.deuda_motivo)}</span>` : ''}
+                      </span>
+                    ` : ''}
                     ${a.inactivo ? `
                       <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; padding: 2px 8px; border-radius: 6px;" title="Clic para ver o editar estado de inactividad">
                         🌴 ${a.inactivo_motivo ? `Motivo: <strong style="color:#fff;">${escHtmlEstado(a.inactivo_motivo)}</strong>` : 'Inactivo temporal'}${fechaInactivoStr ? ` · Desde: ${fechaInactivoStr}` : ''}
@@ -4073,17 +4133,37 @@
               </div>
 
               ${(!estaPagado && !esExento) ? `
-                <div id="panel-cobro-${a.id}" style="display: none; width: 100%; background: rgba(149, 255, 83, 0.05); border: 1px solid rgba(149, 255, 83, 0.25); border-radius: 10px; padding: 10px 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-                  <span style="font-size: 0.82rem; color: var(--neon-green); font-weight: 700;">💳 Registrar cobro de cuota:</span>
-                  <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-                    <input type="date" value="${fechaInput}" id="fecha-${a.id}" style="padding: 5px 8px; border-radius: 7px; font-size: 0.82rem;">
-                    <input type="number" value="${a.monto || 0}" style="width: 95px; padding: 5px 8px; border-radius: 7px; font-size: 0.82rem;" id="monto-${a.id}" placeholder="Cuota $">
-                    <select id="cobrador-${a.id}" style="padding: 5px 8px; border-radius: 7px; font-size: 0.82rem;">
-                      <option value="" disabled selected>¿Quién recibe?...</option>
-                      ${staffData.filter(s => ['nacho','ignacio','zago','lea','leandro','villiani','ernesto','gomez','mariano','elias'].some(kw => String(s.nombre).toLowerCase().includes(kw))).map(s => `<option value="${s.nombre}">Recibe: ${s.nombre.split(' ')[0]}</option>`).join('')}
-                    </select>
-                    <button class="btn" style="padding: 5px 12px; border-radius: 7px; font-size: 0.82rem; font-weight: 700;" onclick="actualizarPago(${a.id}, true)">✔ Confirmar Cobro</button>
-                    <button class="btn btn-outline" style="padding: 5px 10px; border-radius: 7px; font-size: 0.8rem;" onclick="togglePanelCobroAlumno('${a.id}')">Cancelar</button>
+                <div id="panel-cobro-${a.id}" style="display: none; width: 100%; background: rgba(149, 255, 83, 0.05); border: 1px solid rgba(149, 255, 83, 0.25); border-radius: 10px; padding: 10px 12px; flex-direction: column; gap: 8px;">
+                  ${tieneDeuda ? `
+                    <div style="width: 100%; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 7px; padding: 6px 10px;">
+                      <div style="font-size: 0.8rem; color: #fbbf24;">
+                        ⚠️ <strong>Arrastra deuda anterior: $${deudaNum.toLocaleString('es-AR')}</strong>
+                        ${a.deuda_motivo ? `<span style="color: #cbd5e1;">(${escHtmlEstado(a.deuda_motivo)})</span>` : ''}
+                        <span style="color: #fff; margin-left: 6px;">| Cuota mes: $${montoNum.toLocaleString('es-AR')} | <strong>Total: $${(montoNum + deudaNum).toLocaleString('es-AR')}</strong></span>
+                      </div>
+                      <div style="display: flex; gap: 6px;">
+                        <button type="button" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.74rem; border-color: #f59e0b; color: #fbbf24;" onclick="seleccionarMontoCobroDeuda('${a.id}', ${(montoNum + deudaNum)}, true)">Cobrar Todo ($${(montoNum + deudaNum).toLocaleString('es-AR')})</button>
+                        <button type="button" class="btn btn-outline" style="padding: 2px 8px; font-size: 0.74rem; border-color: rgba(255,255,255,0.2); color: var(--text-dim);" onclick="seleccionarMontoCobroDeuda('${a.id}', ${montoNum}, false)">Solo Cuota ($${montoNum.toLocaleString('es-AR')})</button>
+                      </div>
+                    </div>
+                  ` : ''}
+                  <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; width: 100%;">
+                    <span style="font-size: 0.82rem; color: var(--neon-green); font-weight: 700;">💳 Registrar cobro de cuota:</span>
+                    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                      <input type="date" value="${fechaInput}" id="fecha-${a.id}" style="padding: 5px 8px; border-radius: 7px; font-size: 0.82rem;">
+                      <input type="number" value="${tieneDeuda ? (montoNum + deudaNum) : (a.monto || 0)}" style="width: 105px; padding: 5px 8px; border-radius: 7px; font-size: 0.82rem; font-weight: 700;" id="monto-${a.id}" placeholder="Monto $">
+                      <select id="cobrador-${a.id}" style="padding: 5px 8px; border-radius: 7px; font-size: 0.82rem;">
+                        <option value="" disabled selected>¿Quién recibe?...</option>
+                        ${staffData.filter(s => ['nacho','ignacio','zago','lea','leandro','villiani','ernesto','gomez','mariano','elias'].some(kw => String(s.nombre).toLowerCase().includes(kw))).map(s => `<option value="${s.nombre}">Recibe: ${s.nombre.split(' ')[0]}</option>`).join('')}
+                      </select>
+                      ${tieneDeuda ? `
+                        <label style="font-size: 0.78rem; display: flex; align-items: center; gap: 5px; color: #fbbf24; cursor: pointer; user-select: none;" title="Si está marcado, al registrar este cobro se salda y borra la deuda del mes anterior">
+                          <input type="checkbox" id="check-cancela-deuda-${a.id}" checked style="width: auto; margin: 0;"> Saldar deuda
+                        </label>
+                      ` : ''}
+                      <button class="btn" style="padding: 5px 12px; border-radius: 7px; font-size: 0.82rem; font-weight: 700;" onclick="actualizarPago(${a.id}, true)">✔ Confirmar Cobro</button>
+                      <button class="btn btn-outline" style="padding: 5px 10px; border-radius: 7px; font-size: 0.8rem;" onclick="togglePanelCobroAlumno('${a.id}')">Cancelar</button>
+                    </div>
                   </div>
                 </div>
               ` : ''}
@@ -4207,27 +4287,53 @@
       const cobradorEl = tabActivo.querySelector(`[id="cobrador-${id}"]`);
       const cobrador = cobradorEl ? cobradorEl.value : null;
         
-        const fechaEl = tabActivo.querySelector(`[id="fecha-${id}"]`);
-        const fechaPagoSeleccionada = fechaEl ? fechaEl.value : new Date().toISOString().split('T')[0];
+      const fechaEl = tabActivo.querySelector(`[id="fecha-${id}"]`);
+      const fechaPagoSeleccionada = fechaEl ? fechaEl.value : new Date().toISOString().split('T')[0];
 
-        if (estado && !cobrador) {
-          alert('Por favor, seleccione quien recibe el pago.');
-          return;
-        }
+      if (estado && !cobrador) {
+        alert('Por favor, seleccione quien recibe el pago.');
+        return;
+      }
 
-        if (estado && !fechaPagoSeleccionada) {
+      if (estado && !fechaPagoSeleccionada) {
         alert('Por favor selecciona una fecha válida para el pago.');
         return;
       }
 
       const fechaPagoPrevia = cliente ? cliente.fecha_pago : null;
 
-      const { error: errAlumno } = await _supabase.from('alumnos').update({ 
-        monto: monto, 
+      // Verificar si cancela deuda acumulada
+      const checkCancelaDeuda = tabActivo.querySelector(`[id="check-cancela-deuda-${id}"]`);
+      const deudaPrevia = parseFloat(cliente?.deuda_acumulada) || 0;
+      const saldarDeuda = estado && deudaPrevia > 0 && (!checkCancelaDeuda || checkCancelaDeuda.checked);
+
+      // Si cancela deuda o pagó un total combinado, mantenemos el monto mensual base del cliente para que no se altere su tarifa fija
+      const cuotaBase = (cliente && cliente.monto > 0) ? cliente.monto : monto;
+      const montoParaAlumno = saldarDeuda ? cuotaBase : monto;
+
+      const updatePayload = { 
+        monto: montoParaAlumno, 
         pago_confirmado: estado,
         ultimo_cobrador: estado ? cobrador : null,
         fecha_pago: estado ? fechaPagoSeleccionada : null
-      }).eq('id', id);
+      };
+
+      if (saldarDeuda) {
+        updatePayload.deuda_acumulada = 0;
+        updatePayload.deuda_motivo = null;
+        updatePayload.deuda_fecha = null;
+      }
+
+      let { error: errAlumno } = await _supabase.from('alumnos').update(updatePayload).eq('id', id);
+
+      // Fallback si la columna deuda_acumulada no existe todavía en Supabase
+      if (errAlumno && errAlumno.message && errAlumno.message.includes('deuda')) {
+        delete updatePayload.deuda_acumulada;
+        delete updatePayload.deuda_motivo;
+        delete updatePayload.deuda_fecha;
+        const resRetry = await _supabase.from('alumnos').update(updatePayload).eq('id', id);
+        errAlumno = resRetry.error;
+      }
 
       if (errAlumno) {
         alert('Error al actualizar cliente: ' + errAlumno.message);
@@ -4237,10 +4343,10 @@
       // Si se pasa a Pendiente (estado = false), eliminar el cobro de cuota de ese mes en Libro Diario para que no sume de más
       if (!estado && cliente) {
         const mesRef = (fechaPagoPrevia || new Date().toISOString().split('T')[0]).slice(0, 7);
-        const detalleBuscado = `cobro cuota mensual - ${(cliente.nombre || '').trim().toLowerCase()}`;
+        const detalleBuscado = (cliente.nombre || '').trim().toLowerCase();
         const asientoMatch = (cajaData || []).find(c =>
           c.tipo === 'ingreso' &&
-          (c.detalle || '').trim().toLowerCase() === detalleBuscado &&
+          (c.detalle || '').trim().toLowerCase().includes(detalleBuscado) &&
           (fechaPagoPrevia ? c.fecha === fechaPagoPrevia : (c.fecha || '').startsWith(mesRef))
         );
         if (asientoMatch && asientoMatch.id) {
@@ -4250,10 +4356,14 @@
 
       // Un cobro de $0 no genera asiento en el Libro Diario (no hubo ingreso real)
       if (estado && cliente && monto > 0) {
+        const detalleAsiento = saldarDeuda 
+          ? `Cobro Cuota Mensual + Deuda Anterior ($${deudaPrevia.toLocaleString('es-AR')}) - ${cliente.nombre}`
+          : `Cobro Cuota Mensual - ${cliente.nombre}`;
+
         const nuevoAsiento = {
           fecha: fechaPagoSeleccionada,
           tipo: 'ingreso',
-          detalle: `Cobro Cuota Mensual - ${cliente.nombre}`,
+          detalle: detalleAsiento,
           categoria: 'Cuota',
           cobrador: cobrador,
           monto: monto
@@ -4316,6 +4426,7 @@
         if (estadoFiltro === 'activos' && a.inactivo) ok = false;
         if (estadoFiltro === 'inactivos' && !a.inactivo) ok = false;
         if (estadoFiltro === 'bonificados' && !a.bonificado) ok = false;
+        if (estadoFiltro === 'deuda' && !(parseFloat(a.deuda_acumulada) > 0)) ok = false;
         return ok;
       });
       renderizarListaAlumnos(alumnosFiltradosCache);
@@ -8815,8 +8926,167 @@ function renderizarLibroDiario(esCargarMas) {
         cargarHistorialEstadosFicha(cliente.id);
         renderizarTurnosFichaCliente(cliente.nombre);
         cargarPresentesMesFichaCliente(cliente.id);
+
+        // Deuda acumulada en la ficha
+        const deudaNumFicha = parseFloat(cliente.deuda_acumulada || 0);
+        const infoDeudaEl = document.getElementById('infoDeudaFicha');
+        if (infoDeudaEl) {
+            if (deudaNumFicha > 0) {
+                infoDeudaEl.innerHTML = `<span style="color: #fbbf24; font-weight: 700;">$${deudaNumFicha.toLocaleString('es-AR')}</span> adeudado${cliente.deuda_motivo ? ` · Motivo: <strong style="color: #fff;">${escHtmlEstado(cliente.deuda_motivo)}</strong>` : ''}${cliente.deuda_fecha ? ` · Registrado: ${cliente.deuda_fecha}` : ''}`;
+            } else {
+                infoDeudaEl.innerHTML = `<span style="color: var(--neon-green);">✔ Al día (sin deuda acumulada)</span>`;
+            }
+        }
         
         document.getElementById('modalEditCliente').style.display = 'flex';
+    }
+
+    function abrirModalTrasladarDeudaDesdeFicha() {
+        const id = document.getElementById('editClienteId')?.value;
+        if (!id) return;
+        abrirModalTrasladarDeuda(id);
+    }
+
+    function abrirModalTrasladarDeuda(id) {
+        const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
+        if (!cliente) return;
+
+        document.getElementById('deudaAlumnoId').value = cliente.id;
+        const descNombre = document.getElementById('deudaAlumnoNombreDesc');
+        if (descNombre) descNombre.innerText = cliente.nombre;
+
+        const cuotaBase = parseFloat(cliente.monto) || 0;
+        const deudaActual = parseFloat(cliente.deuda_acumulada) || 0;
+
+        const descSub = document.getElementById('deudaAlumnoSubDesc');
+        if (descSub) {
+            descSub.innerText = `Cuota base mensual: $${cuotaBase.toLocaleString('es-AR')}${deudaActual > 0 ? ` · Deuda acumulada actual: $${deudaActual.toLocaleString('es-AR')}` : ''}`;
+        }
+
+        const montoInput = document.getElementById('deudaMontoInput');
+        if (montoInput) {
+            montoInput.value = deudaActual > 0 ? deudaActual : (cuotaBase > 0 ? cuotaBase : '');
+        }
+
+        const motivoInput = document.getElementById('deudaMotivoInput');
+        if (motivoInput) {
+            motivoInput.value = cliente.deuda_motivo || '';
+        }
+
+        const btnLimpiar = document.getElementById('btnLimpiarDeuda');
+        if (btnLimpiar) {
+            btnLimpiar.style.display = deudaActual > 0 ? 'inline-block' : 'none';
+        }
+
+        document.getElementById('modalTrasladarDeuda').style.display = 'flex';
+        setTimeout(() => { if (montoInput) montoInput.focus(); }, 100);
+    }
+
+    function cerrarModalTrasladarDeuda() {
+        const modal = document.getElementById('modalTrasladarDeuda');
+        if (modal) modal.style.display = 'none';
+    }
+
+    function setMotivoDeudaRapido(motivo) {
+        const inp = document.getElementById('deudaMotivoInput');
+        if (inp) {
+            inp.value = motivo;
+            inp.focus();
+        }
+    }
+
+    async function guardarTrasladoDeuda() {
+        const id = document.getElementById('deudaAlumnoId')?.value;
+        if (!id) return;
+        const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
+        if (!cliente) return;
+
+        const monto = parseFloat(document.getElementById('deudaMontoInput')?.value) || 0;
+        if (monto <= 0) {
+            alert('Por favor ingresa un monto válido mayor a 0 para la deuda.');
+            return;
+        }
+
+        const motivo = (document.getElementById('deudaMotivoInput')?.value || '').trim() || 'Paga doble el mes que viene';
+        const fechaHoy = hoyLocalISO();
+
+        const payload = {
+            deuda_acumulada: monto,
+            deuda_motivo: motivo,
+            deuda_fecha: fechaHoy
+        };
+
+        let { error } = await _supabase.from('alumnos').update(payload).eq('id', id);
+
+        if (error && error.message && (error.message.includes("'deuda_acumulada'") || error.message.includes('column'))) {
+            alert('Atención: La columna "deuda_acumulada" aún no existe en Supabase. Debes ejecutar el script SQL en Supabase SQL Editor primero.');
+            return;
+        }
+
+        if (error) {
+            alert('Error al guardar deuda: ' + error.message);
+            return;
+        }
+
+        // Actualizamos localmente en alumnosData
+        const idx = (alumnosData || []).findIndex(a => String(a.id) === String(id));
+        if (idx !== -1) {
+            alumnosData[idx].deuda_acumulada = monto;
+            alumnosData[idx].deuda_motivo = motivo;
+            alumnosData[idx].deuda_fecha = fechaHoy;
+        }
+
+        cerrarModalTrasladarDeuda();
+        filtrarAlumnos();
+        if (document.getElementById('modalEditCliente')?.style.display === 'flex') {
+            abrirModalEditCliente(id);
+        }
+        alert(`Deuda de $${monto.toLocaleString('es-AR')} registrada correctamente para ${cliente.nombre}.`);
+    }
+
+    async function limpiarDeudaAlumno() {
+        const id = document.getElementById('deudaAlumnoId')?.value;
+        if (!id) return;
+        const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
+        if (!cliente) return;
+
+        if (!confirm(`¿Estás seguro de que deseas eliminar la deuda de $${(parseFloat(cliente.deuda_acumulada) || 0).toLocaleString('es-AR')} para ${cliente.nombre}?`)) {
+            return;
+        }
+
+        const payload = {
+            deuda_acumulada: 0,
+            deuda_motivo: null,
+            deuda_fecha: null
+        };
+
+        const { error } = await _supabase.from('alumnos').update(payload).eq('id', id);
+        if (error) {
+            alert('Error al quitar deuda: ' + error.message);
+            return;
+        }
+
+        const idx = (alumnosData || []).findIndex(a => String(a.id) === String(id));
+        if (idx !== -1) {
+            alumnosData[idx].deuda_acumulada = 0;
+            alumnosData[idx].deuda_motivo = null;
+            alumnosData[idx].deuda_fecha = null;
+        }
+
+        cerrarModalTrasladarDeuda();
+        filtrarAlumnos();
+        if (document.getElementById('modalEditCliente')?.style.display === 'flex') {
+            abrirModalEditCliente(id);
+        }
+        alert(`Deuda quitada correctamente para ${cliente.nombre}.`);
+    }
+
+    function seleccionarMontoCobroDeuda(alumnoId, monto, saldarDeuda) {
+        const tabActivo = document.querySelector('.tab-content.active') || document;
+        const montoEl = tabActivo.querySelector(`[id="monto-${alumnoId}"]`);
+        if (montoEl) montoEl.value = monto;
+        const checkEl = tabActivo.querySelector(`[id="check-cancela-deuda-${alumnoId}"]`);
+        if (checkEl) checkEl.checked = !!saldarDeuda;
     }
 
     async function cargarPresentesMesFichaCliente(alumnoId) {
