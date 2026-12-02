@@ -1,3 +1,9 @@
 # Exportaciones de datos reales (clientes / pagos): no subir al repositorio
 alumnos.json
 caja.json
+
+# Scripts de parches viejos y borradores (solo locales)
+_archivo/
+
+# Exportaciones del cierre mensual (datos reales)
+Cierre_FTG_*.csv
