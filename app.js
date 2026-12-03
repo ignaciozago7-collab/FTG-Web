@@ -9326,6 +9326,7 @@ let chartEvolucionMatriculaInstance = null;
 
 async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
     const canvas = document.getElementById('graficoEvolucionMatricula');
+    const resumenDiv = document.getElementById('resumenMatricula6Meses');
     if (!canvas || typeof Chart === 'undefined') return;
 
     const nombresMesesCorto = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -9335,40 +9336,102 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
         const y = d.getFullYear();
         const m = d.getMonth() + 1;
         const clave = `${y}-${String(m).padStart(2, '0')}`;
-        meses.push({ clave, etiqueta: `${nombresMesesCorto[m - 1]} ${y}`, altas: 0, bajas: 0, neto: 0 });
+        const ultDia = new Date(y, m, 0).getDate();
+        meses.push({
+            clave,
+            etiqueta: `${nombresMesesCorto[m - 1]} ${y}`,
+            inicio: `${clave}-01`,
+            fin: `${clave}-${String(ultDia).padStart(2, '0')}`,
+            activos: 0,
+            altas: 0,
+            bajas: 0
+        });
     }
 
-    (alumnosData || []).forEach(a => {
-        const f = a.created_at || a.fecha_alta || a.fecha_ingreso;
-        if (!f) return;
-        const bucket = meses.find(x => x.clave === String(f).slice(0, 7));
-        if (bucket) bucket.altas++;
-    });
+    let todosAlumnos = alumnosData || [];
+    let historialEstados = [];
 
     try {
-        const fechaDesde = `${meses[0].clave}-01`;
-        const ult = meses[meses.length - 1];
-        const ultParts = ult.clave.split('-');
-        const ultDia = new Date(parseInt(ultParts[0], 10), parseInt(ultParts[1], 10), 0).getDate();
-        const fechaHasta = `${ult.clave}-${String(ultDia).padStart(2, '0')}`;
-
-        const { data: histBajas } = await _supabase
-            .from('alumno_estado_historial')
-            .select('id, tipo, fecha_desde')
-            .gte('fecha_desde', fechaDesde)
-            .lte('fecha_desde', fechaHasta)
-            .in('tipo', ['baja', 'inactivo']);
-
-        (histBajas || []).forEach(h => {
-            if (!h || !h.fecha_desde) return;
-            const bucket = meses.find(x => x.clave === String(h.fecha_desde).slice(0, 7));
-            if (bucket) bucket.bajas++;
-        });
+        const [resAl, resHist] = await Promise.all([
+            _supabase.from('alumnos').select('id, created_at, fecha_alta, fecha_ingreso, activo'),
+            _supabase.from('alumno_estado_historial').select('alumno_id, tipo, fecha_desde, fecha_hasta').in('tipo', ['baja', 'inactivo'])
+        ]);
+        if (!resAl.error && Array.isArray(resAl.data) && resAl.data.length > 0) {
+            todosAlumnos = resAl.data;
+        }
+        if (!resHist.error && Array.isArray(resHist.data)) {
+            historialEstados = resHist.data;
+        }
     } catch (e) {
         console.warn('Error cargando historial de matrícula 6 meses:', e);
     }
 
-    meses.forEach(b => { b.neto = b.altas - b.bajas; });
+    const histPorAlumno = {};
+    historialEstados.forEach(h => {
+        if (!h || !h.alumno_id) return;
+        const k = String(h.alumno_id);
+        if (!histPorAlumno[k]) histPorAlumno[k] = [];
+        histPorAlumno[k].push(h);
+    });
+
+    meses.forEach(mes => {
+        let activosMes = 0;
+        let altasMes = 0;
+
+        todosAlumnos.forEach(a => {
+            const rawAlta = a.created_at || a.fecha_alta || a.fecha_ingreso || null;
+            const fechaAlta = rawAlta ? String(rawAlta).slice(0, 10) : null;
+
+            if (fechaAlta && fechaAlta >= mes.inicio && fechaAlta <= mes.fin) {
+                altasMes++;
+            }
+
+            // ¿Ya existía al cierre del mes?
+            if (fechaAlta && fechaAlta > mes.fin) return;
+
+            const hist = histPorAlumno[String(a.id)] || [];
+            const bajasAl = hist.filter(h => h.tipo === 'baja');
+
+            // Si tiene historial de baja activo al cierre de este mes, no cuenta
+            const dadoDeBajaAlCierre = bajasAl.some(b => {
+                const fd = b.fecha_desde ? String(b.fecha_desde).slice(0, 10) : null;
+                const fh = b.fecha_hasta ? String(b.fecha_hasta).slice(0, 10) : null;
+                return fd && fd <= mes.fin && (!fh || fh > mes.fin);
+            });
+            if (dadoDeBajaAlCierre) return;
+
+            // Ex-alumnos antiguos sin fecha de baja registrada en historial
+            if (a.activo === false && bajasAl.length === 0) return;
+
+            activosMes++;
+        });
+
+        const bajasMes = historialEstados.filter(h => {
+            const fd = h.fecha_desde ? String(h.fecha_desde).slice(0, 10) : '';
+            return fd >= mes.inicio && fd <= mes.fin;
+        }).length;
+
+        mes.activos = activosMes;
+        mes.altas = altasMes;
+        mes.bajas = bajasMes;
+    });
+
+    if (resumenDiv) {
+        resumenDiv.innerHTML = meses.map((b, idx) => {
+            const esUltimo = idx === meses.length - 1;
+            return `
+              <div style="background: ${esUltimo ? 'rgba(149, 255, 83, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${esUltimo ? 'rgba(149, 255, 83, 0.35)' : 'var(--border-color)'}; border-radius: 8px; padding: 8px 10px; text-align: center;">
+                <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 700;">${b.etiqueta}</div>
+                <div style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 2px 0;">👥 ${b.activos}</div>
+                <div style="font-size: 0.72rem; display: flex; justify-content: center; gap: 6px; font-weight: 700;">
+                  <span style="color: #10b981;">+${b.altas}</span>
+                  <span style="color: var(--text-dim);">·</span>
+                  <span style="color: #ef4444;">-${b.bajas}</span>
+                </div>
+              </div>
+            `;
+        }).join('');
+    }
 
     if (chartEvolucionMatriculaInstance) chartEvolucionMatriculaInstance.destroy();
     chartEvolucionMatriculaInstance = new Chart(canvas, {
@@ -9377,26 +9440,12 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
             labels: meses.map(b => b.etiqueta),
             datasets: [
                 {
-                    label: 'Altas',
-                    data: meses.map(b => b.altas),
-                    backgroundColor: 'rgba(16, 185, 129, 0.85)',
-                    borderRadius: 4
-                },
-                {
-                    label: 'Bajas / Inactivos',
-                    data: meses.map(b => b.bajas),
-                    backgroundColor: 'rgba(239, 68, 68, 0.85)',
-                    borderRadius: 4
-                },
-                {
-                    label: 'Balance Neto',
-                    data: meses.map(b => b.neto),
-                    type: 'line',
-                    borderColor: '#3b82f6',
-                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                    borderWidth: 2,
-                    tension: 0.25,
-                    pointRadius: 4
+                    label: 'Alumnos Activos',
+                    data: meses.map(b => b.activos),
+                    backgroundColor: 'rgba(59, 130, 246, 0.75)',
+                    borderColor: '#60a5fa',
+                    borderWidth: 1,
+                    borderRadius: 6
                 }
             ]
         },
@@ -9404,10 +9453,28 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
             maintainAspectRatio: false,
             responsive: true,
             plugins: {
-                legend: { position: 'bottom', labels: { color: '#ccc' } }
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const m = meses[context.dataIndex];
+                            return `👥 Total activos: ${m.activos} alumnos`;
+                        },
+                        afterLabel: function(context) {
+                            const m = meses[context.dataIndex];
+                            const neto = m.altas - m.bajas;
+                            const signo = neto > 0 ? '+' : '';
+                            return [
+                                `🟢 Altas del mes: +${m.altas}`,
+                                `🔴 Bajas / Inactivos: -${m.bajas}`,
+                                `📊 Variación neta: ${signo}${neto}`
+                            ];
+                        }
+                    }
+                }
             },
             scales: {
-                y: { ticks: { color: '#ccc', precision: 0 }, grid: { color: 'rgba(255,255,255,0.08)' } },
+                y: { beginAtZero: true, ticks: { color: '#ccc', precision: 0 }, grid: { color: 'rgba(255,255,255,0.08)' } },
                 x: { ticks: { color: '#ccc' }, grid: { display: false } }
             }
         }

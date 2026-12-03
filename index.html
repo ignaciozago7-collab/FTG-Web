@@ -458,12 +458,13 @@
         </div>
         <div style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-            <span style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📊 Evolución de Socios: Altas vs Bajas (Últimos 6 Meses)</span>
-            <span style="font-size: 0.76rem; color: var(--text-dim);">Tendencia mensual de crecimiento neto</span>
+            <span style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📊 Evolución de Matrícula (Últimos 6 Meses)</span>
+            <span style="font-size: 0.76rem; color: var(--text-dim);">Cantidad total de alumnos activos y movimiento (+altas / -bajas)</span>
           </div>
-          <div style="position: relative; height: 210px; width: 100%;">
+          <div style="position: relative; height: 220px; width: 100%;">
             <canvas id="graficoEvolucionMatricula"></canvas>
           </div>
+          <div id="resumenMatricula6Meses" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-top: 12px;"></div>
         </div>
       </div>
 
@@ -1900,6 +1901,6 @@
     </div>
   </div>
 
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
