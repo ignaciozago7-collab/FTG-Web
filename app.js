@@ -1760,26 +1760,32 @@
       await sincronizarHistorialEstados(id, cliente.nombre, estadoAntes, estadoAhora);
     }
 
-    async function actualizarPago(id, estado) {
+    async function actualizarPago(id, estado, opts = null) {
       const cliente = alumnosData.find(a => String(a.id) === String(id));
       const tabActivo = document.querySelector('.tab-content.active') || document;
       const montoEl = tabActivo.querySelector(`[id="monto-${id}"]`);
-      const monto = montoEl ? parseFloat(montoEl.value) || 0 : (cliente ? cliente.monto : 0);
+      const monto = (opts && opts.monto !== undefined)
+        ? (parseFloat(opts.monto) || 0)
+        : (montoEl ? parseFloat(montoEl.value) || 0 : (cliente ? cliente.monto : 0));
       
       const cobradorEl = tabActivo.querySelector(`[id="cobrador-${id}"]`);
-      const cobrador = cobradorEl ? cobradorEl.value : null;
+      const cobrador = (opts && opts.cobrador !== undefined)
+        ? opts.cobrador
+        : (cobradorEl ? cobradorEl.value : null);
         
       const fechaEl = tabActivo.querySelector(`[id="fecha-${id}"]`);
-      const fechaPagoSeleccionada = fechaEl ? fechaEl.value : new Date().toISOString().split('T')[0];
+      const fechaPagoSeleccionada = (opts && opts.fecha)
+        ? opts.fecha
+        : (fechaEl ? fechaEl.value : new Date().toISOString().split('T')[0]);
 
       if (estado && !cobrador) {
         alert('Por favor, seleccione quien recibe el pago.');
-        return;
+        return false;
       }
 
       if (estado && !fechaPagoSeleccionada) {
         alert('Por favor selecciona una fecha válida para el pago.');
-        return;
+        return false;
       }
 
       const fechaPagoPrevia = cliente ? cliente.fecha_pago : null;
@@ -1787,7 +1793,9 @@
       // Verificar si cancela deuda acumulada
       const checkCancelaDeuda = tabActivo.querySelector(`[id="check-cancela-deuda-${id}"]`);
       const deudaPrevia = parseFloat(cliente?.deuda_acumulada) || 0;
-      const saldarDeuda = estado && deudaPrevia > 0 && (!checkCancelaDeuda || checkCancelaDeuda.checked);
+      const saldarDeuda = (opts && typeof opts.saldarDeuda === 'boolean')
+        ? (estado && deudaPrevia > 0 && opts.saldarDeuda)
+        : (estado && deudaPrevia > 0 && (!checkCancelaDeuda || checkCancelaDeuda.checked));
 
       // Si cancela deuda o pagó un total combinado, mantenemos el monto mensual base del cliente para que no se altere su tarifa fija
       const cuotaBase = (cliente && cliente.monto > 0) ? cliente.monto : monto;
@@ -1819,7 +1827,7 @@
 
       if (errAlumno) {
         alert('Error al actualizar cliente: ' + errAlumno.message);
-        return;
+        return false;
       }
 
       // Si se pasa a Pendiente (estado = false), eliminar el cobro de cuota de ese mes en Libro Diario para que no sume de más
@@ -1871,6 +1879,7 @@
         cargarDatosAlumnos(),
         cargarLibroDiario()
       ]);
+      return true;
     }
 
     function filtrarAlumnos() {
@@ -5805,6 +5814,9 @@ function renderizarLibroDiario(esCargarMas) {
                   const esInactivo = alumnoObj && alumnoObj.inactivo;
                   const motivoInactivo = esInactivo ? (alumnoObj.inactivo_motivo || 'Vacaciones') : '';
                   const yaPresente = Boolean(alumnoObj && fechaTurnoISO && setPresentesCrono.has(`${alumnoObj.id}|${fechaTurnoISO}`));
+                  const esExento = Boolean(alumnoObj && typeof estaExentoDeCuota === 'function' && estaExentoDeCuota(alumnoObj));
+                  const debeCuotaCrono = Boolean(alumnoObj && !esExento && !alumnoObj.pago_confirmado);
+                  const deudaAntCrono = parseFloat(alumnoObj?.deuda_acumulada) || 0;
                   const estiloChip = esInactivo
                     ? 'background: rgba(56, 189, 248, 0.12); border-left: 2px solid #38bdf8;'
                     : (yaPresente ? 'background: rgba(149, 255, 83, 0.1); border-left: 2px solid var(--neon-green);' : '');
@@ -5814,9 +5826,12 @@ function renderizarLibroDiario(esCargarMas) {
                       ${alumnoObj ? `
                         <button type="button" class="crono-btn-presente" onclick="toggleAsistenciaDesdeCronograma('${alumnoObj.id}', '${fechaTurnoISO}', '${dia}')" title="${yaPresente ? `Presente registrado (${dia}) — Clic para quitar presente` : `Dar Presente a ${r.nombre_alumno} (${dia})`}" style="width: 17px; height: 17px; min-width: 17px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 900; cursor: pointer; padding: 0; margin-right: 4px; transition: all 0.15s; ${yaPresente ? 'background: var(--neon-green); color: #000; border: 1px solid var(--neon-green); box-shadow: 0 0 6px rgba(149, 255, 83, 0.35);' : 'background: rgba(255,255,255,0.03); color: rgba(255,255,255,0.4); border: 1px solid rgba(255,255,255,0.18);'}">✓</button>
                       ` : ''}
-                      <span style="word-break: break-word; line-height: 1.2; flex: 1; padding-right: 4px; ${yaPresente ? 'color: #e2fbe8; font-weight: 600;' : ''}">
+                      <span ${alumnoObj ? `onclick="abrirModalEditCliente('${alumnoObj.id}')" title="Ver ficha de ${r.nombre_alumno}"` : ''} style="word-break: break-word; line-height: 1.2; flex: 1; padding-right: 4px; ${alumnoObj ? 'cursor: pointer;' : ''} ${yaPresente ? 'color: #e2fbe8; font-weight: 600;' : ''}">
                         ${esInactivo ? '<span style="font-size: 0.75rem; margin-right: 2px;" title="Inactivo por vacaciones/viaje">🌴</span>' : ''}${r.nombre_alumno}
                       </span>
+                      ${debeCuotaCrono ? `
+                        <button type="button" class="crono-btn-cobrar" onclick="event.stopPropagation(); abrirModalCobroRapido('${alumnoObj.id}')" title="Cuota pendiente ($${(parseFloat(alumnoObj.monto) || 0).toLocaleString('es-AR')})${deudaAntCrono > 0 ? ` + Deuda ant: $${deudaAntCrono.toLocaleString('es-AR')}` : ''} — Clic para cobrar rápido" style="background: ${deudaAntCrono > 0 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 83, 83, 0.18)'}; color: ${deudaAntCrono > 0 ? '#fbbf24' : '#ff6b6b'}; border: 1px solid ${deudaAntCrono > 0 ? 'rgba(245, 158, 11, 0.5)' : 'rgba(255, 83, 83, 0.45)'}; border-radius: 4px; padding: 0 4px; height: 17px; font-size: 0.65rem; font-weight: 800; cursor: pointer; margin-right: 2px; display: inline-flex; align-items: center; justify-content: center;">💳</button>
+                      ` : ''}
                       <span style="cursor: pointer; color: var(--danger-red); opacity: 0.5; padding: 0 2px; font-size: 0.75rem; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'" onclick="quitarAlumnoTurno('${r.id}', '${encodeURIComponent(r.nombre_alumno || '')}')" title="Quitar alumno">✕</span>
                     </div>
                   `;
@@ -9397,6 +9412,8 @@ function filtrarBuscadorUniversal() {
         const esPausado = !!(a.inactivo && a.inactivo_pausa_cuota);
         const estaPagado = !!a.pago_confirmado;
         const montoNum = parseFloat(a.monto) || 0;
+        const deudaNum = parseFloat(a.deuda_acumulada) || 0;
+        const puedeCobrar = !esBonif && !esPausado && !estaPagado;
         const turnos = obtenerTurnosAlumnoCronoLista(a.nombre);
         const presentesMes = (asistenciasCronoData || []).filter(ast => String(ast.alumno_id) === String(a.id) && String(ast.fecha || '').startsWith(mesActualPrefix)).length;
         const vinoHoy = (asistenciasCronoData || []).some(ast => String(ast.alumno_id) === String(a.id) && String(ast.fecha) === hoyISO);
@@ -9418,6 +9435,7 @@ function filtrarBuscadorUniversal() {
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 <strong style="font-size: 1.02rem; color: #fff;">${a.nombre}</strong>
                 ${badgePago}
+                ${deudaNum > 0 ? `<span style="color: #fbbf24; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.45); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 800;">⚠️ Debe ant: $${deudaNum.toLocaleString('es-AR')}</span>` : ''}
                 ${a.inactivo ? `<span style="color: #38bdf8; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.4); padding: 2px 7px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;">🌴 Inactivo</span>` : ''}
               </div>
               <div style="font-size: 0.8rem; color: var(--text-dim); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 8px;">
@@ -9430,6 +9448,7 @@ function filtrarBuscadorUniversal() {
               </div>
             </div>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              ${puedeCobrar ? `<button class="btn" style="padding: 6px 10px; font-size: 0.78rem; font-weight: 800; background: #22c55e; color: #000;" onclick="abrirModalCobroRapido('${a.id}')">💳 Cobrar</button>` : ''}
               <button class="btn" style="padding: 6px 10px; font-size: 0.78rem; font-weight: 700; ${vinoHoy ? 'background: rgba(149,255,83,0.18); color: var(--neon-green); border: 1px solid var(--neon-green);' : 'background: var(--neon-green); color: #000;'}" onclick="togglePresenteDesdeBuscadorUniversal('${a.id}')">
                 ${vinoHoy ? '✔ Presente Hoy' : '+ Dar Presente Hoy'}
               </button>
@@ -9447,6 +9466,163 @@ async function togglePresenteDesdeBuscadorUniversal(alumnoId) {
     filtrarBuscadorUniversal();
 }
 
+function asegurarModalCobroRapido() {
+    if (document.getElementById('modalCobroRapido')) return;
+    const div = document.createElement('div');
+    div.id = 'modalCobroRapido';
+    div.className = 'modal-overlay';
+    div.style.zIndex = '9600';
+    div.onclick = (e) => {
+        if (e.target === div) cerrarModalCobroRapido();
+    };
+    div.innerHTML = `
+      <div class="modal-content" style="max-width: 440px; width: 95%;">
+        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+          <h3 style="margin: 0; display: flex; align-items: center; gap: 8px;">💳 Cobro Rápido</h3>
+          <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.85rem;" onclick="cerrarModalCobroRapido()">✕</button>
+        </div>
+        <input type="hidden" id="cobroRapidoAlumnoId">
+        <div id="cobroRapidoInfoAlumno" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px 12px;"></div>
+        <div id="cobroRapidoBloqueDeuda" style="display: none; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 8px; padding: 10px 12px; flex-direction: column; gap: 8px;"></div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.78rem; color: var(--text-dim);">Fecha de cobro:</label>
+            <input type="date" id="cobroRapidoFecha" style="width: 100%;">
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <label style="font-size: 0.78rem; color: var(--text-dim);">Monto a cobrar ($):</label>
+            <input type="number" id="cobroRapidoMonto" style="width: 100%; font-weight: 700; color: var(--neon-green);" placeholder="Monto $">
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 4px;">
+          <label style="font-size: 0.78rem; color: var(--text-dim);">¿Quién recibe el pago?</label>
+          <select id="cobroRapidoCobrador" style="width: 100%;"></select>
+        </div>
+        <label id="cobroRapidoWrapSaldarDeuda" style="display: none; align-items: center; gap: 8px; font-size: 0.84rem; color: #fbbf24; cursor: pointer; user-select: none;">
+          <input type="checkbox" id="cobroRapidoSaldarDeuda" checked style="width: auto; margin: 0;"> Saldar y limpiar deuda del mes anterior
+        </label>
+        <div style="display: flex; gap: 8px; margin-top: 4px;">
+          <button type="button" class="btn btn-outline" style="flex: 1;" onclick="cerrarModalCobroRapido()">Cancelar</button>
+          <button type="button" id="btnConfirmarCobroRapido" class="btn" style="flex: 1.4; font-weight: 800;" onclick="confirmarCobroRapido()">✔ Confirmar Cobro</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(div);
+}
+
+function abrirModalCobroRapido(id) {
+    const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
+    if (!cliente) return;
+
+    asegurarModalCobroRapido();
+
+    const montoNum = parseFloat(cliente.monto) || 0;
+    const deudaNum = parseFloat(cliente.deuda_acumulada) || 0;
+    const tieneDeuda = deudaNum > 0;
+    const totalConDeuda = montoNum + deudaNum;
+
+    document.getElementById('cobroRapidoAlumnoId').value = cliente.id;
+    document.getElementById('cobroRapidoFecha').value = hoyLocalISO();
+    document.getElementById('cobroRapidoMonto').value = tieneDeuda ? totalConDeuda : montoNum;
+
+    const infoEl = document.getElementById('cobroRapidoInfoAlumno');
+    if (infoEl) {
+        infoEl.innerHTML = `
+          <div style="font-size: 1rem; font-weight: 800; color: #fff;">${escHtmlEstado(cliente.nombre)}</div>
+          <div style="font-size: 0.8rem; color: var(--text-dim); margin-top: 3px;">
+            Plan: <strong>${cliente.dias_semana || 3} días/sem</strong> · Cuota mensual: <strong style="color: var(--neon-green);">$${montoNum.toLocaleString('es-AR')}</strong>
+            ${cliente.profesor_cargo ? ` · Prof: <strong>${escHtmlEstado(cliente.profesor_cargo)}</strong>` : ''}
+          </div>
+        `;
+    }
+
+    const bloqueDeuda = document.getElementById('cobroRapidoBloqueDeuda');
+    const wrapSaldar = document.getElementById('cobroRapidoWrapSaldarDeuda');
+    const chkSaldar = document.getElementById('cobroRapidoSaldarDeuda');
+    if (bloqueDeuda && wrapSaldar && chkSaldar) {
+        if (tieneDeuda) {
+            bloqueDeuda.style.display = 'flex';
+            wrapSaldar.style.display = 'flex';
+            chkSaldar.checked = true;
+            bloqueDeuda.innerHTML = `
+              <div style="font-size: 0.82rem; color: #fbbf24;">
+                ⚠️ <strong>Arrastra deuda anterior: $${deudaNum.toLocaleString('es-AR')}</strong>
+                ${cliente.deuda_motivo ? `<span style="color: #e2e8f0;"> (${escHtmlEstado(cliente.deuda_motivo)})</span>` : ''}
+              </div>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.76rem; border-color: #f59e0b; color: #fbbf24; flex: 1;" onclick="seleccionarMontoCobroRapido(${totalConDeuda}, true)">Cobrar Todo ($${totalConDeuda.toLocaleString('es-AR')})</button>
+                <button type="button" class="btn btn-outline" style="padding: 4px 10px; font-size: 0.76rem; border-color: rgba(255,255,255,0.2); color: var(--text-dim); flex: 1;" onclick="seleccionarMontoCobroRapido(${montoNum}, false)">Solo Cuota ($${montoNum.toLocaleString('es-AR')})</button>
+              </div>
+            `;
+        } else {
+            bloqueDeuda.style.display = 'none';
+            wrapSaldar.style.display = 'none';
+            chkSaldar.checked = false;
+        }
+    }
+
+    const selCobrador = document.getElementById('cobroRapidoCobrador');
+    if (selCobrador) {
+        const cobradores = (staffData || []).filter(s => ['nacho','ignacio','zago','lea','leandro','villiani','ernesto','gomez','mariano','elias'].some(kw => String(s.nombre).toLowerCase().includes(kw)));
+        selCobrador.innerHTML = `<option value="" disabled selected>¿Quién recibe?...</option>` +
+            cobradores.map(s => `<option value="${s.nombre}">Recibe: ${s.nombre.split(' ')[0]}</option>`).join('');
+    }
+
+    document.getElementById('modalCobroRapido').style.display = 'flex';
+}
+
+function seleccionarMontoCobroRapido(monto, saldarDeuda) {
+    const inp = document.getElementById('cobroRapidoMonto');
+    if (inp) inp.value = monto;
+    const chk = document.getElementById('cobroRapidoSaldarDeuda');
+    if (chk) chk.checked = !!saldarDeuda;
+}
+
+function cerrarModalCobroRapido() {
+    const modal = document.getElementById('modalCobroRapido');
+    if (modal) modal.style.display = 'none';
+}
+
+async function confirmarCobroRapido() {
+    const id = document.getElementById('cobroRapidoAlumnoId')?.value;
+    if (!id) return;
+
+    const fecha = document.getElementById('cobroRapidoFecha')?.value;
+    const monto = parseFloat(document.getElementById('cobroRapidoMonto')?.value) || 0;
+    const cobrador = document.getElementById('cobroRapidoCobrador')?.value;
+    const saldarDeuda = !!document.getElementById('cobroRapidoSaldarDeuda')?.checked;
+    const btn = document.getElementById('btnConfirmarCobroRapido');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerText = 'Guardando...';
+    }
+
+    const ok = await actualizarPago(id, true, { monto, cobrador, fecha, saldarDeuda });
+
+    if (btn) {
+        btn.disabled = false;
+        btn.innerText = '✔ Confirmar Cobro';
+    }
+
+    if (!ok) return;
+
+    const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
+    cerrarModalCobroRapido();
+
+    if (typeof mostrarToast === 'function') {
+        mostrarToast(`💳 Cobro de $${monto.toLocaleString('es-AR')} registrado para ${cliente ? cliente.nombre : 'el alumno'}`);
+    }
+
+    const modalBusc = document.getElementById('modalBuscadorUniversal');
+    if (modalBusc && modalBusc.style.display === 'flex') {
+        filtrarBuscadorUniversal();
+    }
+    if (typeof renderizarCronogramaDinamico === 'function' && cronogramaData && cronogramaData.turnos) {
+        renderizarCronogramaDinamico();
+    }
+}
+
 document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -9457,6 +9633,11 @@ document.addEventListener('keydown', (e) => {
             abrirBuscadorUniversal();
         }
     } else if (e.key === 'Escape') {
+        const modalCobro = document.getElementById('modalCobroRapido');
+        if (modalCobro && modalCobro.style.display === 'flex') {
+            cerrarModalCobroRapido();
+            return;
+        }
         const modal = document.getElementById('modalBuscadorUniversal');
         if (modal && modal.style.display === 'flex') {
             cerrarBuscadorUniversal();
