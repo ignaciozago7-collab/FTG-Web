@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://ltoiylrqpbplfiuhvfbi.supabase.co" crossorigin>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="styles.css?v=2">
+<link rel="stylesheet" href="styles.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 </head>
 <body>
@@ -72,10 +72,10 @@
       <img src="logo.png" alt="FTG Logo" style="max-width: 100%; height: 60px; object-fit: contain;">
     </div>
     <nav>
-      <button class="nav-btn nav-buscar" style="background: rgba(0, 0, 0, 0.14); border: 1px solid rgba(0, 0, 0, 0.25); font-weight: 800; margin-bottom: 4px;" onclick="abrirBuscadorUniversal()" title="Buscar cualquier alumno rápidamente (Atajo: Ctrl + K)">
+      <button class="nav-btn nav-buscar" style="font-weight: 800; margin-bottom: 4px;" onclick="abrirBuscadorUniversal()" title="Buscar cualquier alumno rápidamente (Atajo: Ctrl + K)">
         <span class="nav-buscar-inner">
           <span><span class="ni">🔍</span> <span class="nl" data-short="Buscar">Buscador Rápido</span></span>
-          <span class="kbd-hint" style="font-size: 0.7rem; background: rgba(0,0,0,0.2); padding: 2px 6px; border-radius: 4px;">Ctrl+K</span>
+          <span class="kbd-hint" style="font-size: 0.7rem; background: rgba(149,255,83,0.16); color: var(--neon-green); padding: 2px 6px; border-radius: 4px;">Ctrl+K</span>
         </span>
       </button>
       <button class="nav-btn active" onclick="cambiarSeccion('alumnosSection', this)"><span class="ni">👥</span> <span class="nl">Clientes</span></button>
@@ -91,11 +91,11 @@
       <button class="nav-btn nav-salir-mobile" onclick="if (confirm('¿Cerrar sesión?')) cerrarSesion()"><span class="ni">🚪</span> <span class="nl">Salir</span></button>
     </nav>
     
-    <div id="userProfile" style="margin-top: auto; padding-top: 16px; border-top: 1px solid #757575; font-size: 0.85rem; color: #000;">
-      <button id="btnBackupExcelCompleto" class="btn btn-outline" style="display: none; width: 100%; margin-bottom: 12px; font-size: 0.82rem; padding: 8px 10px; font-weight: 800; color: #000; background: rgba(0, 0, 0, 0.12); border: 1px dashed rgba(0, 0, 0, 0.45); border-radius: 8px; cursor: pointer;" onclick="descargarBackupCompletoExcel()" title="Descargar un archivo Excel con todas las pestañas del sistema (Clientes, Caja, Cronograma, Planes y Staff)">💾 Backup Excel Completo</button>
-      <p style="color: #424242; margin-bottom: 4px;">Sesión iniciada como:</p>
-      <strong id="loggedUserEmail" style="color: #000000; word-break: break-all;">cargando...</strong>
-      <button class="btn btn-outline" style="width: 100%; margin-top: 12px; font-size: 0.8rem; padding: 8px; color: #000; border-color: #757575;" onclick="cerrarSesion()">Cerrar Sesión / Cambiar</button>
+    <div id="userProfile" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-light);">
+      <button id="btnBackupExcelCompleto" class="btn btn-outline" style="display: none; width: 100%; margin-bottom: 12px; font-size: 0.82rem; padding: 8px 10px; font-weight: 800; color: var(--neon-green); background: rgba(149, 255, 83, 0.08); border: 1px dashed rgba(149, 255, 83, 0.4); border-radius: 8px; cursor: pointer;" onclick="descargarBackupCompletoExcel()" title="Descargar un archivo Excel con todas las pestañas del sistema (Clientes, Caja, Cronograma, Planes y Staff)">💾 Backup Excel Completo</button>
+      <p style="color: var(--text-dim); margin-bottom: 4px; font-size: 0.78rem;">Sesión iniciada como:</p>
+      <strong id="loggedUserEmail" style="color: #ffffff; word-break: break-all; font-size: 0.82rem;">cargando...</strong>
+      <button class="btn btn-outline" style="width: 100%; margin-top: 12px; font-size: 0.8rem; padding: 8px; color: #e2e8f0; border-color: var(--border-color);" onclick="cerrarSesion()">🚪 Cerrar Sesión / Cambiar</button>
     </div>
   </aside>
 
@@ -456,31 +456,42 @@
             <div id="cierreBalanceNeto" style="font-size: 1.8rem; font-weight: 800; color: #3b82f6; margin-top: 6px;">0</div>
           </div>
         </div>
+        <div style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 16px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
+            <span style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📊 Evolución de Socios: Altas vs Bajas (Últimos 6 Meses)</span>
+            <span style="font-size: 0.76rem; color: var(--text-dim);">Tendencia mensual de crecimiento neto</span>
+          </div>
+          <div style="position: relative; height: 210px; width: 100%;">
+            <canvas id="graficoEvolucionMatricula"></canvas>
+          </div>
+        </div>
       </div>
 
       <div class="card" style="margin-top: 20px;">
         <h3>Liquidación Individual y Reparto de Ganancias (6 Socios)</h3>
-        <table style="width: 100%; text-align: left; margin-top: 10px;">
-          <thead>
-            <tr>
-              <th>Integrante</th>
-              <th>Ingresó / Cobró</th>
-              <th>Gastó / Pagó</th>
-              <th>Sueldo</th>
-              <th>Balance previo</th>
-              <th>Ganancia (1/6)</th>
-              <th>Ajuste Final / Saldo</th>
-            </tr>
-          </thead>
-          <tbody id="tbodyCierreIntegrantes"></tbody>
-        </table>
+        <div class="tabla-scroll-cierre" style="overflow-x: auto;">
+          <table style="width: 100%; text-align: left; margin-top: 10px;">
+            <thead>
+              <tr>
+                <th>Integrante</th>
+                <th>Ingresó / Cobró</th>
+                <th>Gastó / Pagó</th>
+                <th>Sueldo</th>
+                <th>Balance previo</th>
+                <th>Ganancia (1/6)</th>
+                <th>Ajuste Final / Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyCierreIntegrantes"></tbody>
+          </table>
+        </div>
       </div>
       <div class="card" style="margin-top: 20px;">
         <h3>Resumen por Categorías (Ingresos y Egresos)</h3>
         <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-top: 10px;">
-          <div style="flex: 1; min-width: 300px;">
+          <div style="flex: 1; min-width: 260px;">
             <h4 style="color: var(--neon-green); margin-bottom: 10px;">&#x1F4B5; Ingresos</h4>
-            <table style="width: 100%; text-align: left; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
+            <table class="tabla-cat-cierre" style="width: 100%; text-align: left; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
               <thead>
                 <tr style="background: rgba(149, 255, 83, 0.1);">
                   <th style="padding: 10px;">Categoría</th>
@@ -493,9 +504,9 @@
             </table>
               
           </div>
-          <div style="flex: 1; min-width: 300px;">
+          <div style="flex: 1; min-width: 260px;">
             <h4 style="color: var(--danger-red); margin-bottom: 10px;">&#x1F4B8; Gastos / Egresos</h4>
-            <table style="width: 100%; text-align: left; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
+            <table class="tabla-cat-cierre" style="width: 100%; text-align: left; background: rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden;">
               <thead>
                 <tr style="background: rgba(255, 77, 77, 0.1);">
                   <th style="padding: 10px;">Categoría</th>
@@ -1889,6 +1900,6 @@
     </div>
   </div>
 
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

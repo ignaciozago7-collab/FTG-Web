@@ -14,12 +14,12 @@
     body { background-color: var(--bg-dark); color: var(--text-light); display: flex; min-height: 100vh; }
 
     aside {
-      width: 220px;
-      min-width: 220px;
+      width: 224px;
+      min-width: 224px;
       flex-shrink: 0;
-      background-color: #616161;
-      border-right: 1px solid #757575;
-      padding: 24px 16px;
+      background-color: #14141D;
+      border-right: 1px solid var(--border-color);
+      padding: 22px 14px;
       display: flex;
       flex-direction: column;
       gap: 20px;
@@ -29,14 +29,14 @@
       overflow-y: auto;
       z-index: 100;
       scrollbar-width: thin;
-      scrollbar-color: rgba(0, 0, 0, 0.25) transparent;
+      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
     }
 
     aside::-webkit-scrollbar {
       width: 5px;
     }
     aside::-webkit-scrollbar-thumb {
-      background: rgba(0, 0, 0, 0.25);
+      background: rgba(255, 255, 255, 0.14);
       border-radius: 4px;
     }
 
@@ -48,22 +48,39 @@
       border-radius: 8px;
     }
 
-    nav { display: flex; flex-direction: column; gap: 8px; }
+    nav { display: flex; flex-direction: column; gap: 6px; }
     .nav-btn {
       background: transparent;
       border: 1px solid transparent;
-      color: #000000;
-      padding: 12px;
-      border-radius: 8px;
+      color: #cbd5e1;
+      padding: 10px 12px;
+      border-radius: 10px;
       text-align: left;
-      font-weight: 700;
+      font-weight: 600;
+      font-size: 0.92rem;
       cursor: pointer;
+      transition: all 0.16s ease;
     }
-    .nav-btn.active, .nav-btn:hover {
-      background-color: #ffffff;
-      color: #000000;
-      border-color: #757575;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    .nav-btn:hover {
+      background-color: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.08);
+    }
+    .nav-btn.active {
+      background-color: var(--neon-green);
+      color: #0d1117;
+      font-weight: 800;
+      border-color: var(--neon-green);
+      box-shadow: 0 2px 12px rgba(149, 255, 83, 0.22);
+    }
+    .nav-btn.nav-buscar {
+      background: rgba(149, 255, 83, 0.08) !important;
+      border: 1px solid rgba(149, 255, 83, 0.3) !important;
+      color: #e2fbe8 !important;
+    }
+    .nav-btn.nav-buscar:hover {
+      background: rgba(149, 255, 83, 0.16) !important;
+      border-color: var(--neon-green) !important;
     }
 
     .nav-buscar-inner { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
@@ -108,8 +125,12 @@
       .metric-card {
       background-color: var(--card-bg);
       border: 1px solid var(--border-color);
-      border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,0.16);
       padding: 16px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .metric-card:hover {
+      border-color: rgba(149, 255, 83, 0.35);
     }
 
     .metric-card h4 { font-size: 0.85rem; color: var(--text-dim); }
@@ -130,16 +151,20 @@
       color: var(--bg-dark);
       border: none;
       padding: 8px 14px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-weight: 700;
       cursor: pointer;
+      transition: filter 0.15s ease, transform 0.1s ease;
     }
+    .btn:hover { filter: brightness(1.07); }
+    .btn:active { transform: scale(0.98); }
 
     .btn-outline {
       background: transparent;
       border: 1px solid var(--border-color);
       color: var(--text-light);
     }
+    .btn-outline:hover { background: rgba(255, 255, 255, 0.06); }
 
     .btn-danger {
       background-color: rgba(255, 83, 83, 0.2);
@@ -700,6 +725,19 @@
       table {
         min-width: 650px !important; /* Evita que las columnas se aplasten */
       }
+
+      /* Tablas del Cierre Mensual más legibles en celular */
+      #cierreMensualSection table {
+        font-size: 0.82rem;
+      }
+      #cierreMensualSection th, #cierreMensualSection td {
+        padding: 8px 6px !important;
+      }
+      #cierreMensualSection .tabla-cat-cierre {
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+      #cierreMensualSection .tabla-cat-cierre + * { max-width: 100%; }
       
       /* Modales como "hoja inferior" (bottom sheet) en celular */
       .modal-overlay {

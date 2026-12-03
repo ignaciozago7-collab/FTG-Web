@@ -3925,6 +3925,7 @@
           }
 
           renderizarEvolucionHistoricaMensual(anioNum, mesNum);
+          renderizarGraficoMatricula6Meses(anioNum, mesNum);
   
         } catch (err) {
         console.error("ERROR CRÍTICO EN CIERRE MENSUAL:", err);
@@ -9319,6 +9320,98 @@ function renderizarEvolucionHistoricaMensual(anioBase, mesBase) {
             }
         });
     }
+}
+
+let chartEvolucionMatriculaInstance = null;
+
+async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
+    const canvas = document.getElementById('graficoEvolucionMatricula');
+    if (!canvas || typeof Chart === 'undefined') return;
+
+    const nombresMesesCorto = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    const meses = [];
+    for (let i = 5; i >= 0; i--) {
+        const d = new Date(anioBase, mesBase - 1 - i, 1, 12, 0, 0);
+        const y = d.getFullYear();
+        const m = d.getMonth() + 1;
+        const clave = `${y}-${String(m).padStart(2, '0')}`;
+        meses.push({ clave, etiqueta: `${nombresMesesCorto[m - 1]} ${y}`, altas: 0, bajas: 0, neto: 0 });
+    }
+
+    (alumnosData || []).forEach(a => {
+        const f = a.created_at || a.fecha_alta || a.fecha_ingreso;
+        if (!f) return;
+        const bucket = meses.find(x => x.clave === String(f).slice(0, 7));
+        if (bucket) bucket.altas++;
+    });
+
+    try {
+        const fechaDesde = `${meses[0].clave}-01`;
+        const ult = meses[meses.length - 1];
+        const ultParts = ult.clave.split('-');
+        const ultDia = new Date(parseInt(ultParts[0], 10), parseInt(ultParts[1], 10), 0).getDate();
+        const fechaHasta = `${ult.clave}-${String(ultDia).padStart(2, '0')}`;
+
+        const { data: histBajas } = await _supabase
+            .from('alumno_estado_historial')
+            .select('id, tipo, fecha_desde')
+            .gte('fecha_desde', fechaDesde)
+            .lte('fecha_desde', fechaHasta)
+            .in('tipo', ['baja', 'inactivo']);
+
+        (histBajas || []).forEach(h => {
+            if (!h || !h.fecha_desde) return;
+            const bucket = meses.find(x => x.clave === String(h.fecha_desde).slice(0, 7));
+            if (bucket) bucket.bajas++;
+        });
+    } catch (e) {
+        console.warn('Error cargando historial de matrícula 6 meses:', e);
+    }
+
+    meses.forEach(b => { b.neto = b.altas - b.bajas; });
+
+    if (chartEvolucionMatriculaInstance) chartEvolucionMatriculaInstance.destroy();
+    chartEvolucionMatriculaInstance = new Chart(canvas, {
+        type: 'bar',
+        data: {
+            labels: meses.map(b => b.etiqueta),
+            datasets: [
+                {
+                    label: 'Altas',
+                    data: meses.map(b => b.altas),
+                    backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                    borderRadius: 4
+                },
+                {
+                    label: 'Bajas / Inactivos',
+                    data: meses.map(b => b.bajas),
+                    backgroundColor: 'rgba(239, 68, 68, 0.85)',
+                    borderRadius: 4
+                },
+                {
+                    label: 'Balance Neto',
+                    data: meses.map(b => b.neto),
+                    type: 'line',
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                    borderWidth: 2,
+                    tension: 0.25,
+                    pointRadius: 4
+                }
+            ]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#ccc' } }
+            },
+            scales: {
+                y: { ticks: { color: '#ccc', precision: 0 }, grid: { color: 'rgba(255,255,255,0.08)' } },
+                x: { ticks: { color: '#ccc' }, grid: { display: false } }
+            }
+        }
+    });
 }
 
 // ==========================================

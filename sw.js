@@ -1,5 +1,5 @@
 // Service Worker para FTG Fitness (PWA)
-const CACHE_NAME = 'ftg-cache-v4';
+const CACHE_NAME = 'ftg-cache-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
