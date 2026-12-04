@@ -485,22 +485,22 @@
             cambiarSeccion('alumnosSection', document.querySelector('button[onclick*="alumnosSection"]'));
         }
 
-      const promesasInicio = [
-        cargarStaff(),
-        cargarDatosAlumnos(),
-        cargarFeriados()
-      ];
-      if ((!esNutri && !esProfClases) || esSuperAdmin) {
-        promesasInicio.push(cargarLibroDiario(), cargarTurnosSupabase());
-      }
-      if (esSuperAdmin) {
-        promesasInicio.push(cargarHistorialLiquidaciones(), cargarConfiguracionReservas());
-      }
-      if (esSuperAdmin || esNutri) {
+      window._lazyLoaded = window._lazyLoaded || {};
+
+      const promesasInicio = [];
+      if (esNutri && !esSuperAdmin) {
+        window._lazyLoaded.nutri = true;
         promesasInicio.push(cargarDatosNutricion());
-      }
-      if (esSuperAdmin || esProfClases) {
+      } else if (esProfClases && !esSuperAdmin) {
+        window._lazyLoaded.clasesProf = true;
         promesasInicio.push(cargarDatosClasesProf());
+      } else {
+        // Carga mínima esencial para pintar Clientes al instante (el resto se carga bajo demanda al abrir cada pestaña)
+        promesasInicio.push(
+          cargarStaff(),
+          cargarDatosAlumnos(),
+          cargarFeriados()
+        );
       }
 
       Promise.allSettled(promesasInicio).then(() => {
@@ -512,11 +512,31 @@
       if (window.realtimeSuscrito) return;
       window.realtimeSuscrito = true;
       
+      const seccionActivaId = () => document.querySelector('.section-page.active')?.id || '';
       const rtCargarAlumnos = debounce(() => cargarDatosAlumnos(), 300);
-      const rtCargarLibroDiario = debounce(() => cargarLibroDiario(), 300);
-      const rtCargarAsistencias = debounce(() => { cargarAsistencias(); cargarAsistenciasCrono(true); }, 300);
-      const rtCargarTurnos = debounce(() => cargarTurnosSupabase(), 300);
-      const rtCargarNutricion = debounce(() => cargarDatosNutricion(), 300);
+      const rtCargarLibroDiario = debounce(() => {
+        const s = seccionActivaId();
+        if (window._lazyLoaded?.caja || s === 'libroDiarioSection' || s === 'cierreMensualSection') {
+          cargarLibroDiario();
+        }
+      }, 300);
+      const rtCargarAsistencias = debounce(() => {
+        cargarAsistencias();
+        if (window._lazyLoaded?.crono || seccionActivaId() === 'cronogramaSection') {
+          cargarAsistenciasCrono(true);
+        }
+      }, 300);
+      const rtCargarTurnos = debounce(() => {
+        const s = seccionActivaId();
+        if (window._lazyLoaded?.crono || s === 'cronogramaSection' || s === 'asistenciasSection') {
+          cargarTurnosSupabase();
+        }
+      }, 300);
+      const rtCargarNutricion = debounce(() => {
+        if (window._lazyLoaded?.nutri || seccionActivaId() === 'nutricionSection') {
+          cargarDatosNutricion();
+        }
+      }, 300);
 
       _supabase.channel('schema-db-changes')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'alumnos' }, () => rtCargarAlumnos())
@@ -784,11 +804,23 @@
           try { btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
         }
       }
+      window._lazyLoaded = window._lazyLoaded || {};
       if (idSeccion === 'libroDiarioSection') {
+        window._lazyLoaded.caja = true;
         renderizarLibroDiario();
         cargarLibroDiario();
       } else if (idSeccion === 'cierreMensualSection') {
+        window._lazyLoaded.caja = true;
+        if (!window._lazyLoaded.reservas) {
+          window._lazyLoaded.reservas = true;
+          cargarConfiguracionReservas();
+        }
         cargarAuditoriaCierreMensual();
+      } else if (idSeccion === 'staffSection') {
+        if (!window._lazyLoaded.liq) {
+          window._lazyLoaded.liq = true;
+          cargarHistorialLiquidaciones();
+        }
       } else if (idSeccion === 'asistenciasSection') {
         cargarAsistencias();
       } else if (idSeccion === 'planesSection') {
@@ -796,11 +828,14 @@
         poblarSelectsProfesorPlanes();
         if (planesData.length === 0) { cargarPlanesRenovacion(); } else { filtrarPlanes(); }
       } else if (idSeccion === 'cronogramaSection') {
+        window._lazyLoaded.crono = true;
         cargarTurnosSupabase();
       } else if (idSeccion === 'nutricionSection') {
+        window._lazyLoaded.nutri = true;
         if (typeof renderVistasNutricion === 'function') renderVistasNutricion();
         cargarDatosNutricion();
       } else if (idSeccion === 'clasesProfSection') {
+        window._lazyLoaded.clasesProf = true;
         if (typeof renderVistasClasesProf === 'function') renderVistasClasesProf();
         cargarDatosClasesProf();
       }
@@ -1095,7 +1130,12 @@
       actualizarFiltroProfesoresAlumnos();
       actualizarMetricasAlumnos();
       filtrarAlumnos();
-      cargarAsistencias();
+      const secActiva = document.querySelector('.section-page.active')?.id;
+      if (secActiva === 'asistenciasSection') {
+        cargarAsistencias();
+      } else {
+        setTimeout(() => cargarAsistencias(), 150);
+      }
       if (typeof renderizarCronogramaDinamico === 'function' && cronogramaData && cronogramaData.turnos && Object.keys(cronogramaData.turnos).length > 0) {
         renderizarCronogramaDinamico();
       }
@@ -1834,7 +1874,17 @@
       if (!estado && cliente) {
         const mesRef = (fechaPagoPrevia || new Date().toISOString().split('T')[0]).slice(0, 7);
         const detalleBuscado = (cliente.nombre || '').trim().toLowerCase();
-        const asientoMatch = (cajaData || []).find(c =>
+        let listaCaja = cajaData || [];
+        if (listaCaja.length === 0) {
+          const { data: cajaMes } = await _supabase
+            .from('caja_diaria')
+            .select('id, tipo, detalle, fecha')
+            .eq('tipo', 'ingreso')
+            .gte('fecha', `${mesRef}-01`)
+            .lte('fecha', `${mesRef}-31`);
+          if (Array.isArray(cajaMes)) listaCaja = cajaMes;
+        }
+        const asientoMatch = listaCaja.find(c =>
           c.tipo === 'ingreso' &&
           (c.detalle || '').trim().toLowerCase().includes(detalleBuscado) &&
           (fechaPagoPrevia ? c.fecha === fechaPagoPrevia : (c.fecha || '').startsWith(mesRef))
