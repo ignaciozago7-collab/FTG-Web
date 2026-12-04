@@ -3735,25 +3735,41 @@
         });
         gananciaGymNutri = Math.round(gananciaGymNutri);
 
-        // Clases Brenda: porcentaje y ganancia neta para el Gym
-        const profBrenda = PROFESIONALES_CLASES.find(p => p.keyword === 'brenda' || (p.email || '').includes('brenda'));
-        const pctGymBrenda = profBrenda ? (typeof pctGymProfesionalClases === 'function' ? pctGymProfesionalClases(profBrenda) : (profBrenda.pctGymDefault || 40)) : 40;
-        const clasesBrenda = (clasesProfData || []).filter(c => (c.profesional_email || '').toLowerCase().includes('brenda'));
-        const idsBrenda = clasesBrenda.map(c => c.id);
-        const alumnosBrenda = (clasesProfAlumnosData || []).filter(a => idsBrenda.includes(a.clase_id) && a.mes === periodo && a.pagado && a.activo !== false);
-        const cobradoBrenda = alumnosBrenda.reduce((s, a) => s + (parseFloat(a.monto) || 0), 0);
-        const gananciaGymBrenda = Math.round((cobradoBrenda * pctGymBrenda) / 100);
+        // Helper para calcular ganancia del Gym por clases profesionales (con respaldo desde Caja / Liquidación Staff si su apartado está en $0)
+        const calcularActividadProf = (keyword, nombreBase) => {
+          const prof = PROFESIONALES_CLASES.find(p => p.keyword === keyword || (p.email || '').toLowerCase().includes(keyword));
+          const pctGym = prof ? (typeof pctGymProfesionalClases === 'function' ? pctGymProfesionalClases(prof) : (prof.pctGymDefault || 40)) : 40;
+          const clases = (clasesProfData || []).filter(c => (c.profesional_email || '').toLowerCase().includes(keyword));
+          const ids = clases.map(c => c.id);
+          const alumnos = (clasesProfAlumnosData || []).filter(a => ids.includes(a.clase_id) && a.mes === periodo && a.pagado && a.activo !== false);
+          const cobrado = alumnos.reduce((s, a) => s + (parseFloat(a.monto) || 0), 0);
+          let ganancia = Math.round((cobrado * pctGym) / 100);
+          let subTexto = nombreBase;
 
-        // Clases Ernesto: porcentaje y ganancia neta para el Gym
-        const profErnesto = PROFESIONALES_CLASES.find(p => p.keyword === 'ernesto' || (p.email || '').includes('ernesto'));
-        const pctGymErnesto = profErnesto ? (typeof pctGymProfesionalClases === 'function' ? pctGymProfesionalClases(profErnesto) : (profErnesto.pctGymDefault || 40)) : 40;
-        const clasesErnesto = (clasesProfData || []).filter(c => (c.profesional_email || '').toLowerCase().includes('ernesto'));
-        const idsErnesto = clasesErnesto.map(c => c.id);
-        const alumnosErnesto = (clasesProfAlumnosData || []).filter(a => idsErnesto.includes(a.clase_id) && a.mes === periodo && a.pagado && a.activo !== false);
-        const cobradoErnesto = alumnosErnesto.reduce((s, a) => s + (parseFloat(a.monto) || 0), 0);
-        const gananciaGymErnesto = Math.round((cobradoErnesto * pctGymErnesto) / 100);
+          if (ganancia === 0) {
+            const rendidoCaja = (registros || []).reduce((acc, r) => {
+              if (!r || String(r.tipo || '').toLowerCase() !== 'ingreso') return acc;
+              const catL = String(r.categoria || '').toLowerCase();
+              const detL = String(r.detalle || r.descripcion || '').toLowerCase();
+              const esDeProf = detL.includes(keyword) || catL.includes(keyword);
+              const esIngresoProf = catL.includes('profesional') || detL.includes('comision profesional') || detL.includes('clases') || catL.includes(keyword);
+              if (esDeProf && esIngresoProf) {
+                return acc + (parseFloat(r.monto) || 0);
+              }
+              return acc;
+            }, 0);
+            if (rendidoCaja > 0) {
+              ganancia = Math.round(rendidoCaja);
+              subTexto = `${nombreBase} · vía Liquidación Staff`;
+            }
+          }
+          return { pctGym, ganancia, subTexto };
+        };
 
-        const totalActividades = gananciaGymNutri + gananciaGymBrenda + gananciaGymErnesto;
+        const resBrenda = calcularActividadProf('brenda', 'Brenda Oliva');
+        const resErnesto = calcularActividadProf('ernesto', 'Ernesto Gómez');
+
+        const totalActividades = gananciaGymNutri + resBrenda.ganancia + resErnesto.ganancia;
 
         const elNutriPct = document.getElementById('cierreNutriPct');
         if (elNutriPct) {
@@ -3764,14 +3780,18 @@
         if (elNutriGanancia) elNutriGanancia.innerText = `$${gananciaGymNutri.toLocaleString('es-AR')}`;
 
         const elBrendaPct = document.getElementById('cierreBrendaPct');
-        if (elBrendaPct) elBrendaPct.innerText = `${pctGymBrenda}% Gym`;
+        if (elBrendaPct) elBrendaPct.innerText = `${resBrenda.pctGym}% Gym`;
         const elBrendaGanancia = document.getElementById('cierreBrendaGanancia');
-        if (elBrendaGanancia) elBrendaGanancia.innerText = `$${gananciaGymBrenda.toLocaleString('es-AR')}`;
+        if (elBrendaGanancia) elBrendaGanancia.innerText = `$${resBrenda.ganancia.toLocaleString('es-AR')}`;
+        const elBrendaSub = document.getElementById('cierreBrendaSub');
+        if (elBrendaSub) elBrendaSub.innerText = resBrenda.subTexto;
 
         const elErnestoPct = document.getElementById('cierreErnestoPct');
-        if (elErnestoPct) elErnestoPct.innerText = `${pctGymErnesto}% Gym`;
+        if (elErnestoPct) elErnestoPct.innerText = `${resErnesto.pctGym}% Gym`;
         const elErnestoGanancia = document.getElementById('cierreErnestoGanancia');
-        if (elErnestoGanancia) elErnestoGanancia.innerText = `$${gananciaGymErnesto.toLocaleString('es-AR')}`;
+        if (elErnestoGanancia) elErnestoGanancia.innerText = `$${resErnesto.ganancia.toLocaleString('es-AR')}`;
+        const elErnestoSub = document.getElementById('cierreErnestoSub');
+        if (elErnestoSub) elErnestoSub.innerText = resErnesto.subTexto;
 
         const elTotalAct = document.getElementById('cierreTotalActividades');
         if (elTotalAct) elTotalAct.innerText = `$${totalActividades.toLocaleString('es-AR')}`;
