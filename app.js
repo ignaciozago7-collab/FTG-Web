@@ -3112,24 +3112,11 @@
                 ${a.inactivo ? `<span style="font-size: 0.7rem; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); padding: 1px 6px; border-radius: 4px; font-weight: 700;" title="Inactivo temporal: ${escHtmlEstado(a.inactivo_motivo || 'Vacaciones')}">🌴 Inactivo</span>` : ''}
               </div>
             </td>
-            <td>
-              <select onchange="actualizarProfesorCargo(${a.id}, this.value)" style="padding: 5px 8px; font-size: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); background: #14141D; color: #fff;">
-                <option value="">Sin asignar</option>
-                ${opcionesProfesores}
-              </select>
-            </td>
-            <td>
-              <select onchange="actualizarDiasSemana(${a.id}, this.value)" style="padding: 5px 8px; font-size: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); background: #14141D; color: #fff;">
-                ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === diasSemana ? 'selected' : ''}>${d} días/sem</option>`).join('')}
-              </select>
-            </td>
-            <td>
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span id="cant-presentes-${a.id}" style="font-weight: 800; color: var(--neon-green); font-size: 1.1rem;">
-                  ${presentesCantidad}
-                </span>
-                <span style="font-size: 0.8rem; color: var(--text-dim);">asistencias</span>
-              </div>
+            <td style="text-align: center;">
+              ${yaVinoHoy 
+                ? `<button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.82rem; white-space: nowrap;" onclick="quitarAsistenciaFecha('${a.id}')">✕ Quitar Presente</button>`
+                : `<button class="btn" style="padding: 6px 12px; font-size: 0.85rem; font-weight: 700; background: var(--neon-green); color: #000; white-space: nowrap;" onclick="marcarAsistenciaFecha('${a.id}')">✓ Marcar Presente</button>`
+              }
             </td>
             <td>
               ${yaVinoHoy 
@@ -3142,16 +3129,29 @@
                       )
                   )}
             </td>
-            <td style="text-align: center;">
-              ${yaVinoHoy 
-                ? `<button class="btn btn-danger" style="padding: 5px 10px; font-size: 0.82rem; white-space: nowrap;" onclick="quitarAsistenciaFecha('${a.id}')">✕ Quitar Presente</button>`
-                : `<button class="btn" style="padding: 6px 12px; font-size: 0.85rem; font-weight: 700; background: var(--neon-green); color: #000; white-space: nowrap;" onclick="marcarAsistenciaFecha('${a.id}')">✓ Marcar Presente</button>`
-              }
+            <td>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span id="cant-presentes-${a.id}" style="font-weight: 800; color: var(--neon-green); font-size: 1.1rem;">
+                  ${presentesCantidad}
+                </span>
+                <span style="font-size: 0.8rem; color: var(--text-dim);">asistencias</span>
+              </div>
             </td>
             <td style="text-align: center;">
               <button class="btn btn-outline" style="padding: 4px 10px; font-size: 0.82rem; white-space: nowrap;" onclick="verHistorialAlumno('${a.id}', '${encodeURIComponent(a.nombre || '')}')">
                 📅 Historial (${presentesCantidad})
               </button>
+            </td>
+            <td>
+              <select onchange="actualizarDiasSemana(${a.id}, this.value)" style="padding: 5px 8px; font-size: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); background: #14141D; color: #fff;">
+                ${[1, 2, 3, 4, 5].map(d => `<option value="${d}" ${d === diasSemana ? 'selected' : ''}>${d} días/sem</option>`).join('')}
+              </select>
+            </td>
+            <td>
+              <select onchange="actualizarProfesorCargo(${a.id}, this.value)" style="padding: 5px 8px; font-size: 0.85rem; border-radius: 6px; border: 1px solid var(--border-color); background: #14141D; color: #fff;">
+                <option value="">Sin asignar</option>
+                ${opcionesProfesores}
+              </select>
             </td>
           </tr>
         `;
