@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://ltoiylrqpbplfiuhvfbi.supabase.co" crossorigin>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
 </head>
 <body>
@@ -88,10 +88,12 @@
       <button class="nav-btn" id="btnNavNutricion" onclick="cambiarSeccion('nutricionSection', this)" style="display: none;"><span class="ni">🍎</span> <span class="nl" data-short="Nutri">Nutrición</span></button>
       <button class="nav-btn" id="btnNavClasesProf" onclick="cambiarSeccion('clasesProfSection', this)" style="display: none;"><span class="ni">🥋</span> <span class="nl" data-short="Clases">Clases Profesionales</span></button>
       <button class="nav-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1BV_L2nGGubO90q6mhAMWX573vl-CsqvPmCpdSw3O7dE/edit?gid=0#gid=0', '_blank')"><span class="ni">🏋️‍♂️</span> <span class="nl" data-short="Rutinas">🔗 Link de ejercicios</span></button>
+      <button class="nav-btn nav-tema-mobile" onclick="toggleTemaClaroOscuro()"><span class="ni" id="icoTemaMobile">☀️</span> <span class="nl" id="lblTemaMobile">Claro</span></button>
       <button class="nav-btn nav-salir-mobile" onclick="cerrarSesionConConfirmacion()"><span class="ni">🚪</span> <span class="nl">Salir</span></button>
     </nav>
     
     <div id="userProfile" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-light);">
+      <button id="btnTemaSidebar" class="btn btn-outline" style="width: 100%; margin-bottom: 10px; font-size: 0.8rem; padding: 7px 10px; font-weight: 700;" onclick="toggleTemaClaroOscuro()" title="Cambiar entre modo oscuro y claro">☀️ Modo Claro</button>
       <button id="btnBackupExcelCompleto" class="btn btn-outline" style="display: none; width: 100%; margin-bottom: 12px; font-size: 0.82rem; padding: 8px 10px; font-weight: 800; color: var(--neon-green); background: rgba(149, 255, 83, 0.08); border: 1px dashed rgba(149, 255, 83, 0.4); border-radius: 8px; cursor: pointer;" onclick="descargarBackupCompletoExcel()" title="Descargar un archivo Excel con todas las pestañas del sistema (Clientes, Caja, Cronograma, Planes y Staff)">💾 Backup Excel Completo</button>
       <p style="color: var(--text-dim); margin-bottom: 4px; font-size: 0.78rem;">Sesión iniciada como:</p>
       <strong id="loggedUserEmail" style="color: #ffffff; word-break: break-all; font-size: 0.82rem;">cargando...</strong>
@@ -1901,6 +1903,6 @@
     </div>
   </div>
 
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

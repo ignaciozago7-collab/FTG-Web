@@ -47,6 +47,32 @@
       if (await confirmAsync('¿Cerrar sesión?')) cerrarSesion();
     }
 
+    function aplicarTemaGuardado() {
+      try {
+        const tema = localStorage.getItem('ftg_theme') || 'dark';
+        const esClaro = (tema === 'light');
+        if (document.body) document.body.classList.toggle('light-mode', esClaro);
+        const btnDesk = document.getElementById('btnTemaSidebar');
+        if (btnDesk) btnDesk.innerText = esClaro ? '🌙 Modo Oscuro' : '☀️ Modo Claro';
+        const icoMob = document.getElementById('icoTemaMobile');
+        const lblMob = document.getElementById('lblTemaMobile');
+        if (icoMob) icoMob.innerText = esClaro ? '🌙' : '☀️';
+        if (lblMob) lblMob.innerText = esClaro ? 'Oscuro' : 'Claro';
+      } catch (e) {}
+    }
+
+    function toggleTemaClaroOscuro() {
+      const esClaroAhora = document.body.classList.toggle('light-mode');
+      try { localStorage.setItem('ftg_theme', esClaroAhora ? 'light' : 'dark'); } catch (e) {}
+      aplicarTemaGuardado();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', aplicarTemaGuardado);
+    } else {
+      aplicarTemaGuardado();
+    }
+
     window.confirmAsync = function(mensaje) {
       return new Promise((resolve) => {
         const overlay = document.createElement('div');
@@ -1608,52 +1634,52 @@
 
           const mesActualFmt = (document.getElementById('fechaAsistencia')?.value || hoy).slice(0, 7);
           const cantPresentesMes = (asistenciasMesData || []).filter(ast => String(ast.alumno_id) === String(a.id) && String(ast.fecha).startsWith(mesActualFmt)).length;
-          const badgePresentesMes = `<span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; font-size: 0.76rem; font-weight: 700; color: ${cantPresentesMes > 0 ? 'var(--neon-green)' : 'var(--text-dim)'}; background: ${cantPresentesMes > 0 ? 'rgba(149, 255, 83, 0.1)' : 'rgba(255, 255, 255, 0.04)'}; border: 1px solid ${cantPresentesMes > 0 ? 'rgba(149, 255, 83, 0.3)' : 'rgba(255, 255, 255, 0.08)'}; padding: 2px 7px; border-radius: 6px;" title="Asistencias registradas en el mes actual (${mesActualFmt}) — Clic para ver ficha">📅 ${cantPresentesMes} pres.</span>`;
 
           return `
-            <li style="padding: 12px 16px; background: rgba(255,255,255,0.015); border-radius: 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--border-color); border-left: 3px solid ${colorBorde};">
+            <li class="alumno-card" style="border-left: 3px solid ${colorBorde};">
               <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; width: 100%;">
                 
                 <div class="info-cliente" style="flex: 1; min-width: 240px;">
                   <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
-                    <strong style="font-size: 1.05rem; color: #fff; cursor: pointer;" onclick="abrirModalEditCliente('${a.id}')" title="Ver o editar ficha del cliente">${a.nombre}</strong> 
-                    <span style="font-size: 0.78rem; color: var(--text-dim); background: rgba(255,255,255,0.06); padding: 2px 7px; border-radius: 6px;">${a.dias_semana || 3} días/sem</span>
-                    ${badgePresentesMes}
+                    <strong class="alumno-nombre" onclick="abrirModalEditCliente('${a.id}')" title="Ver o editar ficha del cliente">${a.nombre}</strong> 
                     ${tagEstado}
-                    <span style="font-size: 0.85rem; font-weight: 700; color: ${esBonif ? '#c084fc' : (estaPagado ? 'var(--neon-green)' : '#fff')}; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 2px 8px; border-radius: 6px;">
+                    <span class="alumno-monto" style="${esBonif ? 'color: #c084fc;' : (estaPagado ? 'color: var(--neon-green);' : '')}">
                       ${esBonif ? 'Bonificado' : `$${montoNum.toLocaleString('es-AR')}`}
                     </span>
                     ${tieneDeuda ? `<span onclick="abrirModalTrasladarDeuda('${a.id}')" style="cursor: pointer; color: #f59e0b; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.5); font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 6px;" title="Arrastra deuda de mes anterior: $${deudaNum.toLocaleString('es-AR')}${a.deuda_motivo ? ' · Motivo: ' + escHtmlEstado(a.deuda_motivo) : ''}">⚠️ Debe mes ant: $${deudaNum.toLocaleString('es-AR')}</span>` : ''}
                     ${a.inactivo ? `<span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; color: #38bdf8; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.4); font-size: 0.73rem; font-weight: 700; padding: 2px 8px; border-radius: 6px;" title="${a.inactivo_motivo ? escHtmlEstado(a.inactivo_motivo) : 'Inactivo temporal'} — clic para abrir la ficha">🌴 Inactivo${diasInactivo !== null ? ` hace ${diasInactivo} d` : ''}</span>` : ''}
                   </div>
                   
-                  <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px; font-size: 0.8rem; color: var(--text-dim);">
-                    <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); padding: 2px 8px; border-radius: 6px; color: ${tieneProfe ? '#cbd5e1' : 'var(--text-dim)'};" title="Clic para cambiar profesor">
-                      👨‍🏫 ${tieneProfe ? `Prof: <strong style="color:#fff;">${a.profesor_cargo}</strong>` : 'Sin profe asignado'}
+                  <div class="alumno-meta">
+                    <span class="alumno-pill" onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer;" title="Plan semanal y asistencias del mes">
+                      ${a.dias_semana || 3} d/sem · <strong style="color: ${cantPresentesMes > 0 ? 'var(--neon-green)' : 'var(--text-dim)'};">📅 ${cantPresentesMes} pres.</strong>
                     </span>
-                    ${tieneDeuda ? `
-                      <span onclick="abrirModalTrasladarDeuda('${a.id}')" style="cursor: pointer; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #fbbf24; padding: 2px 8px; border-radius: 6px;" title="Clic para ver o editar motivo de la deuda">
-                        ⏳ Deuda acumulada: <strong>$${deudaNum.toLocaleString('es-AR')}</strong>${a.deuda_motivo ? ` · Motivo: <span style="color:#fff;">${escHtmlEstado(a.deuda_motivo)}</span>` : ''}
+                    <span class="alumno-pill" onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer;" title="Clic para cambiar profesor">
+                      👨‍🏫 ${tieneProfe ? `<strong>${a.profesor_cargo}</strong>` : 'Sin profe'}
+                    </span>
+                    ${estaPagado && !esExento ? `
+                      <span class="alumno-pill">
+                        📅 Pagó: <strong style="color: var(--neon-green);">${fechaFormateada}</strong> · 👤 ${a.ultimo_cobrador || 'No esp.'}
+                      </span>
+                    ` : ''}
+                    ${tieneDeuda && a.deuda_motivo ? `
+                      <span onclick="abrirModalTrasladarDeuda('${a.id}')" style="cursor: pointer; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #f59e0b; padding: 2px 8px; border-radius: 6px;" title="Clic para ver o editar motivo de la deuda">
+                        ⏳ ${escHtmlEstado(a.deuda_motivo)}
                       </span>
                     ` : ''}
                     ${a.inactivo ? `
                       <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; padding: 2px 8px; border-radius: 6px;" title="Clic para ver o editar estado de inactividad">
-                        🌴 ${a.inactivo_motivo ? `Motivo: <strong style="color:#fff;">${escHtmlEstado(a.inactivo_motivo)}</strong>` : 'Inactivo temporal'}${fechaInactivoStr ? ` · Desde: ${fechaInactivoStr}` : ''}
+                        🌴 ${a.inactivo_motivo ? escHtmlEstado(a.inactivo_motivo) : 'Inactivo'}${fechaInactivoStr ? ` · Desde ${fechaInactivoStr}` : ''}
                       </span>
                     ` : ''}
                     ${tieneNotas ? `
-                      <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #fbbf24; padding: 2px 8px; border-radius: 6px;" title="Clic para editar nota">
+                      <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); color: #f59e0b; padding: 2px 8px; border-radius: 6px;" title="Clic para editar nota">
                         📝 ${a.notas}
                       </span>
                     ` : ''}
                     ${esBonif && a.bonificado_motivo ? `
                       <span onclick="abrirModalEditCliente('${a.id}')" style="cursor: pointer; background: rgba(192, 132, 252, 0.12); border: 1px solid rgba(192, 132, 252, 0.35); color: #c084fc; padding: 2px 8px; border-radius: 6px;" title="Motivo de bonificación">
-                        🎁 Motivo: ${escHtmlEstado(a.bonificado_motivo)}
-                      </span>
-                    ` : ''}
-                    ${estaPagado && !esExento ? `
-                      <span style="color: var(--text-dim);">
-                        📅 Pagó: <strong style="color: var(--neon-green);">${fechaFormateada}</strong> · 👤 Cobró: <strong style="color: var(--neon-green);">${a.ultimo_cobrador || 'No especificado'}</strong>
+                        🎁 ${escHtmlEstado(a.bonificado_motivo)}
                       </span>
                     ` : ''}
                   </div>
