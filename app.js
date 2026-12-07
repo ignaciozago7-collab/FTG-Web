@@ -4513,8 +4513,39 @@
       }
     }
 
+    async function traerCajaPaginada() {
+      let todas = [];
+      let desde = 0;
+      const paso = 1000;
+      let seguir = true;
+
+      while (seguir) {
+        const { data, error } = await _supabase
+          .from('caja_diaria')
+          .select('*')
+          .order('fecha', { ascending: false })
+          .order('id', { ascending: false })
+          .range(desde, desde + paso - 1);
+
+        if (error) {
+          return { data: null, error };
+        }
+        if (data && data.length > 0) {
+          todas.push(...data);
+          if (data.length < paso) {
+            seguir = false;
+          } else {
+            desde += paso;
+          }
+        } else {
+          seguir = false;
+        }
+      }
+      return { data: todas, error: null };
+    }
+
     async function cargarLibroDiario() {
-      const { data: asientos, error } = await _supabase.from('caja_diaria').select('*').order('fecha', { ascending: false }).order('id', { ascending: false });
+      const { data: asientos, error } = await traerCajaPaginada();
       if (error) {
         alert('Error al cargar Libro Diario: ' + error.message);
         return;
