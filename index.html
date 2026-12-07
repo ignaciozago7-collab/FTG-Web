@@ -88,7 +88,7 @@
       <button class="nav-btn" id="btnNavNutricion" onclick="cambiarSeccion('nutricionSection', this)" style="display: none;"><span class="ni">🍎</span> <span class="nl" data-short="Nutri">Nutrición</span></button>
       <button class="nav-btn" id="btnNavClasesProf" onclick="cambiarSeccion('clasesProfSection', this)" style="display: none;"><span class="ni">🥋</span> <span class="nl" data-short="Clases">Clases Profesionales</span></button>
       <button class="nav-btn" onclick="window.open('https://docs.google.com/spreadsheets/d/1BV_L2nGGubO90q6mhAMWX573vl-CsqvPmCpdSw3O7dE/edit?gid=0#gid=0', '_blank')"><span class="ni">🏋️‍♂️</span> <span class="nl" data-short="Rutinas">🔗 Link de ejercicios</span></button>
-      <button class="nav-btn nav-salir-mobile" onclick="if (confirm('¿Cerrar sesión?')) cerrarSesion()"><span class="ni">🚪</span> <span class="nl">Salir</span></button>
+      <button class="nav-btn nav-salir-mobile" onclick="cerrarSesionConConfirmacion()"><span class="ni">🚪</span> <span class="nl">Salir</span></button>
     </nav>
     
     <div id="userProfile" style="margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-light);">
@@ -1901,6 +1901,6 @@
     </div>
   </div>
 
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

@@ -9,8 +9,10 @@
     
     // --- UX GLOBAL ---
     window.alert = function(msg) {
-      const isError = msg.toLowerCase().includes('error') || msg.toLowerCase().includes('por favor') || msg.toLowerCase().includes('inválido') || msg.toLowerCase().includes('vlido');
-      mostrarToast(msg, isError ? 'error' : 'success');
+      const txt = String(msg ?? '');
+      const low = txt.toLowerCase();
+      const isError = ['error', 'por favor', 'inválido', 'invalido', 'atención', 'atencion', 'restringido', 'ingresá', 'ingresa', 'selecciona', 'no puede', 'no se pudo', 'falta', 'vacío', 'vacio', '⚠️', '❌'].some(k => low.includes(k));
+      mostrarToast(txt, isError ? 'error' : 'success');
     };
 
     function mostrarToast(mensaje, tipo = 'success') {
@@ -18,20 +20,31 @@
       if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
-        container.style.cssText = 'position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px;';
+        container.style.cssText = 'position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; max-width: min(420px, calc(100vw - 24px));';
         if(document.body) document.body.appendChild(container); else document.documentElement.appendChild(container);
       }
 
       const toast = document.createElement('div');
-      const bg = tipo === 'success' ? '#2e7d32' : '#d32f2f';
+      const bg = tipo === 'success' ? '#1e4620' : '#7f1d1d';
+      const borderCol = tipo === 'success' ? 'rgba(149, 255, 83, 0.45)' : 'rgba(255, 83, 83, 0.5)';
       const icon = tipo === 'success' ? '✅' : '⚠️';
-      toast.style.cssText = `background: ${bg}; color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.3); font-size: 0.95rem; font-weight: 500; display: flex; align-items: center; gap: 8px; opacity: 0; transform: translateY(20px); transition: all 0.3s ease;`;
-      toast.innerHTML = `<span>${icon}</span> <span>${mensaje}</span>`;
+      const msgHtml = String(mensaje ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\n/g, '<br>');
+      toast.style.cssText = `background: ${bg}; border: 1px solid ${borderCol}; color: white; padding: 12px 18px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.45); font-size: 0.92rem; font-weight: 500; line-height: 1.35; display: flex; align-items: flex-start; gap: 10px; opacity: 0; transform: translateY(20px); transition: all 0.25s ease;`;
+      toast.innerHTML = `<span style="flex-shrink: 0;">${icon}</span> <span>${msgHtml}</span>`;
       
       container.appendChild(toast);
       
       setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateY(0)'; }, 10);
-      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(20px)'; setTimeout(() => toast.remove(), 300); }, 3500);
+      const duracion = tipo === 'error' ? 4500 : 3500;
+      setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(20px)'; setTimeout(() => toast.remove(), 300); }, duracion);
+    }
+
+    async function cerrarSesionConConfirmacion() {
+      if (await confirmAsync('¿Cerrar sesión?')) cerrarSesion();
     }
 
     window.confirmAsync = function(mensaje) {
@@ -67,7 +80,7 @@
         
         const btnOk = document.createElement('button');
         btnOk.className = 'btn';
-        if (mensaje.toLowerCase().includes('eliminar') || mensaje.toLowerCase().includes('quitar')) {
+        if (mensaje.toLowerCase().includes('eliminar') || mensaje.toLowerCase().includes('quitar') || mensaje.toLowerCase().includes('borrar') || mensaje.toLowerCase().includes('desactivar')) {
              btnOk.classList.add('btn-danger');
         }
         btnOk.style.flex = '1';
@@ -1756,7 +1769,7 @@
     async function reactivarClienteRapido(id) {
       const cliente = alumnosData.find(a => String(a.id) === String(id));
       if (!cliente) return;
-      if (!confirm(`¿Querés volver a marcar a ${cliente.nombre} como cliente activo?`)) return;
+      if (!(await confirmAsync(`¿Querés volver a marcar a ${cliente.nombre} como cliente activo?`))) return;
 
       const estadoAntes = {
         inactivo: !!cliente.inactivo,
@@ -2299,7 +2312,7 @@
       if (!inputFecha || !inputFecha.value) return;
       const fecha = inputFecha.value;
 
-      if (!confirm(`¿Querés desactivar el día ${fecha} como feriado y volver al cronograma habitual?`)) {
+      if (!(await confirmAsync(`¿Querés desactivar el día ${fecha} como feriado y volver al cronograma habitual?`))) {
         return;
       }
 
@@ -6703,7 +6716,7 @@ function renderizarLibroDiario(esCargarMas) {
         const cliente = (alumnosData || []).find(a => String(a.id) === String(id));
         if (!cliente) return;
 
-        if (!confirm(`¿Estás seguro de que deseas eliminar la deuda de $${(parseFloat(cliente.deuda_acumulada) || 0).toLocaleString('es-AR')} para ${cliente.nombre}?`)) {
+        if (!(await confirmAsync(`¿Estás seguro de que deseas eliminar la deuda de $${(parseFloat(cliente.deuda_acumulada) || 0).toLocaleString('es-AR')} para ${cliente.nombre}?`))) {
             return;
         }
 
@@ -8520,7 +8533,7 @@ function renderizarGraficoEvolucion() {
 }
 
 async function borrarMedicionNutri(id) {
-    if (!confirm('¿Seguro que deseas eliminar esta medición del historial?')) return;
+    if (!(await confirmAsync('¿Seguro que deseas eliminar esta medición del historial?'))) return;
     
     const { error } = await _supabase.from('nutricion_mediciones').delete().eq('id', id);
     if (error) {
@@ -8596,7 +8609,7 @@ async function guardarMedicionNutri() {
 }
 
 async function borrarTurnoNutri(id) {
-    if(confirm('¿Seguro que querés eliminar este turno?')) {
+    if(await confirmAsync('¿Seguro que querés eliminar este turno?')) {
         const idTurnoNum = !isNaN(parseInt(id, 10)) ? parseInt(id, 10) : id;
         const { error } = await _supabase.from('nutricion_turnos').delete().eq('id', idTurnoNum);
         if(error) {
@@ -8686,7 +8699,7 @@ let fichaActualPacienteId = null;
 
 
 async function borrarPacienteNutriTotal() {
-    if(!confirm('¿Seguro que querés borrar toda la ficha de este paciente? Se borrará todo su historial.')) return;
+    if(!(await confirmAsync('¿Seguro que querés borrar toda la ficha de este paciente? Se borrará todo su historial.'))) return;
     const { error } = await _supabase.from('nutricion_pacientes').delete().eq('id', fichaActualPacienteId);
     if(error) alert('Error: ' + error.message);
     else {
