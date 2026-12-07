@@ -4590,6 +4590,7 @@
         return;
       }
       cajaData = asientos || [];
+      window._cajaCargada = true;
       renderizarLibroDiario();
     }
 
@@ -4763,6 +4764,11 @@ function renderizarLibroDiario(esCargarMas) {
     function actualizarAuditoriaCajaVsPadron() {
       const cont = document.getElementById('alertaAuditoriaCaja');
       if (!cont) return;
+      if (!window._cajaCargada) {
+        cont.innerHTML = '';
+        cont.style.display = 'none';
+        return;
+      }
 
       const filtroMesCaja = document.getElementById('filtroMesCaja')?.value || '';
       const hoyISO = typeof hoyLocalISO === 'function' ? hoyLocalISO() : new Date().toISOString().split('T')[0];
