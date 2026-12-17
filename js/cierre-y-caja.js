@@ -309,7 +309,7 @@
           tbodyIngresos.innerHTML = '';
           const keysIng = Object.keys(resumenIngresos);
           if (keysIng.length === 0) {
-            tbodyIngresos.innerHTML = '<tr><td colspan="2">No hay ingresos.</td></tr>';
+            tbodyIngresos.innerHTML = '<tr><td colspan="2" style="text-align: center; color: var(--text-dim); padding: 18px;">Sin ingresos registrados en este período.</td></tr>';
           } else {
             tbodyIngresos.innerHTML = keysIng.map(cat => `<tr><td><strong>${cat}</strong></td><td style="color: var(--neon-green); font-weight:700;">+${resumenIngresos[cat].toLocaleString('es-AR')}</td></tr>`).join('');
           }
@@ -319,7 +319,7 @@
           tbodyEgresos.innerHTML = '';
           const keysEgr = Object.keys(resumenEgresos);
           if (keysEgr.length === 0) {
-            tbodyEgresos.innerHTML = '<tr><td colspan="2">No hay egresos.</td></tr>';
+            tbodyEgresos.innerHTML = '<tr><td colspan="2" style="text-align: center; color: var(--text-dim); padding: 18px;">Sin egresos registrados en este período.</td></tr>';
           } else {
             tbodyEgresos.innerHTML = keysEgr.map(cat => {
               const esConsolidada = (cat === etiquetaSueldosConsolidada);
@@ -1112,7 +1112,7 @@ function renderizarLibroDiario(esCargarMas) {
       });
 
       if (filtrados.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8">No hay registros para mostrar.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="padding: 20px;"><div class="empty-state" style="margin: 0;"><span class="es-icon">📔</span>No hay movimientos contables para mostrar con los filtros actuales.</div></td></tr>';
       } else {
         const aMostrar = filtrados.slice(0, limiteLibroDiario);
         let htmlStr = aMostrar.map(c => {

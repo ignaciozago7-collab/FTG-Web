@@ -477,7 +477,7 @@
                       ${debeCuotaCrono ? `
                         <button type="button" class="crono-btn-cobrar" onclick="event.stopPropagation(); abrirModalCobroRapido('${alumnoObj.id}')" title="Cuota pendiente ($${(parseFloat(alumnoObj.monto) || 0).toLocaleString('es-AR')})${deudaAntCrono > 0 ? ` + Deuda ant: $${deudaAntCrono.toLocaleString('es-AR')}` : ''} — Clic para cobrar rápido" style="background: ${deudaAntCrono > 0 ? 'rgba(245, 158, 11, 0.2)' : 'rgba(255, 83, 83, 0.18)'}; color: ${deudaAntCrono > 0 ? '#fbbf24' : '#ff6b6b'}; border: 1px solid ${deudaAntCrono > 0 ? 'rgba(245, 158, 11, 0.5)' : 'rgba(255, 83, 83, 0.45)'}; border-radius: 4px; padding: 0 4px; height: 17px; font-size: 0.65rem; font-weight: 800; cursor: pointer; margin-right: 2px; display: inline-flex; align-items: center; justify-content: center;">💳</button>
                       ` : ''}
-                      <span style="cursor: pointer; color: var(--danger-red); opacity: 0.5; padding: 0 2px; font-size: 0.75rem; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'" onclick="quitarAlumnoTurno('${r.id}', '${encodeURIComponent(r.nombre_alumno || '')}')" title="Quitar alumno">✕</span>
+                      <span class="crono-btn-quitar" style="cursor: pointer; color: var(--danger-red); opacity: 0.55; padding: 0 2px; font-size: 0.75rem;" onclick="quitarAlumnoTurno('${r.id}', '${encodeURIComponent(r.nombre_alumno || '')}')" title="Quitar alumno">✕</span>
                     </div>
                   `;
                 }).join('')}

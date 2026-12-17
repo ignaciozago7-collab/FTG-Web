@@ -420,7 +420,7 @@
         const hoy = new Date().toISOString().split('T')[0];
         
         if (!items || items.length === 0) {
-          return '<li style="color: var(--text-dim);">No hay alumnos para mostrar.</li>';
+          return '<li class="empty-state"><span class="es-icon">🔍</span>No hay alumnos para mostrar con los filtros actuales.</li>';
         }
   
         return items.map(a => {
