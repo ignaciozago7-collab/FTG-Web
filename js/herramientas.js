@@ -372,7 +372,14 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
         }).length;
 
         mes.activos = activosMes;
-        mes.altas = altasMes;
+        // Septiembre 2026 fue la carga inicial masiva de alumnos a Supabase: su created_at incluye alumnos previos de agosto 2026.
+        // Estimamos las altas reales de ese mes en base a la diferencia contra agosto 2026 + bajas registradas.
+        if (mes.clave === '2026-09' && HISTORICO_MATRICULA_FTG['2026-08']) {
+            const prevAct = HISTORICO_MATRICULA_FTG['2026-08'].activos;
+            mes.altas = Math.max(0, (activosMes - prevAct) + bajasMes);
+        } else {
+            mes.altas = altasMes;
+        }
         mes.bajas = bajasMes;
     });
 
