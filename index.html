@@ -462,9 +462,16 @@
           </div>
         </div>
         <div style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 16px;">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 6px;">
-            <span style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📊 Evolución de Matrícula (Últimos 6 Meses)</span>
-            <span style="font-size: 0.76rem; color: var(--text-dim);">Cantidad total de alumnos activos y movimiento (+altas / -bajas)</span>
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <span style="font-size: 0.88rem; font-weight: 700; color: #e2e8f0;">📊 Evolución de Matrícula</span>
+              <span style="font-size: 0.76rem; color: var(--text-dim); display: block;">Cantidad total de alumnos activos y movimiento (+altas / -bajas)</span>
+            </div>
+            <select id="filtroRangoMatricula" onchange="actualizarRangoMatricula()" style="padding: 6px 10px; font-size: 0.8rem; border-radius: 8px; font-weight: 600;">
+              <option value="6" selected>Últimos 6 meses</option>
+              <option value="12">Últimos 12 meses</option>
+              <option value="all">Todo (desde Ago 2024)</option>
+            </select>
           </div>
           <div style="position: relative; height: 220px; width: 100%;">
             <canvas id="graficoEvolucionMatricula"></canvas>
@@ -1914,6 +1921,6 @@
 <script src="js/cronograma.js?v=2"></script>
 <script src="js/clases-prof.js?v=1"></script>
 <script src="js/nutricion.js?v=1"></script>
-<script src="js/herramientas.js?v=1"></script>
+<script src="js/herramientas.js?v=2"></script>
 </body>
 </html>
