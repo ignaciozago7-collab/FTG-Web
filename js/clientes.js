@@ -422,6 +422,19 @@
         if (!items || items.length === 0) {
           return '<li class="empty-state"><span class="es-icon">🔍</span>No hay alumnos para mostrar con los filtros actuales.</li>';
         }
+
+        const hoyMs = new Date(hoy + 'T12:00:00').getTime();
+        const mesActualFmt = (document.getElementById('fechaAsistencia')?.value || hoy).slice(0, 7);
+        const presentesMesMap = new Map();
+        if (Array.isArray(asistenciasMesData)) {
+          for (let i = 0; i < asistenciasMesData.length; i++) {
+            const ast = asistenciasMesData[i];
+            if (String(ast.fecha).startsWith(mesActualFmt)) {
+              const k = String(ast.alumno_id);
+              presentesMesMap.set(k, (presentesMesMap.get(k) || 0) + 1);
+            }
+          }
+        }
   
         return items.map(a => {
           const estaPagado = a.pago_confirmado;
@@ -431,7 +444,7 @@
           const tieneNotas = a.notas && String(a.notas).trim() !== '';
           const tieneProfe = a.profesor_cargo && String(a.profesor_cargo).trim() !== '';
           const diasInactivo = (a.inactivo && a.inactivo_desde)
-            ? Math.max(0, Math.floor((new Date(hoy + 'T12:00:00') - new Date(a.inactivo_desde + 'T12:00:00')) / 86400000))
+            ? Math.max(0, Math.floor((hoyMs - new Date(a.inactivo_desde + 'T12:00:00').getTime()) / 86400000))
             : null;
           const fechaInactivoStr = (a.inactivo && a.inactivo_desde)
             ? new Date(a.inactivo_desde + 'T12:00:00').toLocaleDateString('es-AR')
@@ -473,8 +486,7 @@
             `;
           }
 
-          const mesActualFmt = (document.getElementById('fechaAsistencia')?.value || hoy).slice(0, 7);
-          const cantPresentesMes = (asistenciasMesData || []).filter(ast => String(ast.alumno_id) === String(a.id) && String(ast.fecha).startsWith(mesActualFmt)).length;
+          const cantPresentesMes = presentesMesMap.get(String(a.id)) || 0;
 
           return `
             <li class="alumno-card" style="border-left: 3px solid ${colorBorde};">
@@ -895,7 +907,9 @@
       return todas;
     }
 
-    async function cargarAsistencias() {
+    let _ultimaCargaAsistencias = { rango: '', ts: 0 };
+
+    async function cargarAsistencias(forzar = true) {
       const fechaSelInput = document.getElementById('fechaAsistencia');
       if (!fechaSelInput || !fechaSelInput.value) return;
 
@@ -930,9 +944,15 @@
         try { await cargarTurnosSupabase(); } catch (e) { console.warn("Error cargando turnos:", e); }
       }
 
-      // Consulta con paginación automática para nunca quedar limitado por el tope de 1000 filas de Supabase
-      const data = await traerAsistenciasPaginadas(fechaInicio, fechaFin);
-      asistenciasMesData = data || [];
+      const rangoActual = `${fechaInicio}_${fechaFin}`;
+      const cacheValido = !forzar && _ultimaCargaAsistencias.rango === rangoActual && (Date.now() - _ultimaCargaAsistencias.ts < 30000) && Array.isArray(asistenciasMesData);
+
+      if (!cacheValido) {
+        // Consulta con paginación automática para nunca quedar limitado por el tope de 1000 filas de Supabase
+        const data = await traerAsistenciasPaginadas(fechaInicio, fechaFin);
+        asistenciasMesData = data || [];
+        _ultimaCargaAsistencias = { rango: rangoActual, ts: Date.now() };
+      }
 
       actualizarBotonFeriadoUI();
       poblarSelectProfesorAsistencias();
@@ -952,7 +972,7 @@
       d.setDate(d.getDate() + offset);
       const [y, m, dia] = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')];
       input.value = `${y}-${m}-${dia}`;
-      cargarAsistencias();
+      cargarAsistencias(false);
     }
 
     function irAFechaHoyAsistencia() {

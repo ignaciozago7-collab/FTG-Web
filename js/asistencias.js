@@ -911,9 +911,14 @@
             Todos (${alumnosData.length})
           </button>
         `;
+        const cantPorProf = new Map();
+        for (let i = 0; i < alumnosData.length; i++) {
+          const p = alumnosData[i].profesor_cargo;
+          if (p) cantPorProf.set(p, (cantPorProf.get(p) || 0) + 1);
+        }
         const profesFiltrados = staffData.filter(s => s.rol === 'profesor' && !s.nombre.toLowerCase().includes('eugenio'));
         profesFiltrados.forEach(prof => {
-          const cant = alumnosData.filter(a => a.profesor_cargo === prof.nombre).length;
+          const cant = cantPorProf.get(prof.nombre) || 0;
           const esSeleccionado = profActivo === prof.nombre;
           resumenHTML += `
             <button type="button" class="btn btn-outline" onclick="filtrarAsistencias('${prof.nombre}')" style="padding: 4px 10px; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 6px; ${esSeleccionado ? 'background: var(--neon-green); color: #000; font-weight: bold; border-color: var(--neon-green);' : ''}">
@@ -948,10 +953,27 @@
         });
       }
 
-      let horaGrupoActual = null;
-      let filasHTML = '';
+      // Pre-indexar asistencias en O(M) para evitar filtros O(N*M) por cada alumno
+      const presentesMesMap = new Map();
+      const presentesHoySet = new Set();
+      const fechaSelStr = String(fechaSel);
+      if (Array.isArray(asistenciasMesData)) {
+        for (let i = 0; i < asistenciasMesData.length; i++) {
+          const ast = asistenciasMesData[i];
+          const k = String(ast.alumno_id);
+          presentesMesMap.set(k, (presentesMesMap.get(k) || 0) + 1);
+          if (String(ast.fecha) === fechaSelStr) {
+            presentesHoySet.add(k);
+          }
+        }
+      }
+      const staffNombres = (staffData || []).map(s => s.nombre);
 
-      listaParaRender.forEach(a => {
+      let horaGrupoActual = null;
+      const filasArr = [];
+
+      for (let idx = 0; idx < listaParaRender.length; idx++) {
+        const a = listaParaRender[idx];
         const diasSemana = a.dias_semana || 3;
         const idAlumnoStr = String(a.id);
         const profActual = a.profesor_cargo || '';
@@ -962,31 +984,37 @@
           const horaPpal = horariosHoy[0] || 'Sin horario';
           if (horaPpal !== horaGrupoActual) {
             horaGrupoActual = horaPpal;
-            const alumnosDelTurno = listaParaRender.filter(al => ((al._horariosHoy && al._horariosHoy[0]) || 'Sin horario') === horaPpal);
-            const presDelTurno = alumnosDelTurno.filter(al =>
-              asistenciasMesData.some(ast => String(ast.alumno_id) === String(al.id) && String(ast.fecha) === String(fechaSel))
-            ).length;
+            let totalDelTurno = 0;
+            let presDelTurno = 0;
+            for (let j = idx; j < listaParaRender.length; j++) {
+              const al = listaParaRender[j];
+              const hAl = (al._horariosHoy && al._horariosHoy[0]) || 'Sin horario';
+              if (hAl !== horaPpal) break;
+              totalDelTurno++;
+              if (presentesHoySet.has(String(al.id))) presDelTurno++;
+            }
             const etiquetaTurno = horaPpal === 'Feriado' ? '🎉 Horario Especial / Feriado' : `🕒 Turno ${horaPpal} hs`;
-            filasHTML += `
+            filasArr.push(`
               <tr style="background: rgba(149, 255, 83, 0.06); border-top: 1px solid rgba(149, 255, 83, 0.22); border-bottom: 1px solid rgba(149, 255, 83, 0.14);">
                 <td colspan="7" style="padding: 7px 14px; font-weight: 800; color: var(--neon-green); font-size: 0.84rem; letter-spacing: 0.4px;">
                   <div style="display: flex; justify-content: space-between; align-items: center;">
                     <span>${etiquetaTurno}</span>
-                    <span style="font-size: 0.76rem; color: var(--text-dim); font-weight: 600;">${presDelTurno} de ${alumnosDelTurno.length} presentes</span>
+                    <span style="font-size: 0.76rem; color: var(--text-dim); font-weight: 600;">${presDelTurno} de ${totalDelTurno} presentes</span>
                   </div>
                 </td>
               </tr>
-            `;
+            `);
           }
         }
 
-        const asistenciasAlumnoMes = asistenciasMesData.filter(ast => String(ast.alumno_id) === idAlumnoStr);
-        const presentesCantidad = asistenciasAlumnoMes.length;
-        const yaVinoHoy = asistenciasAlumnoMes.some(ast => String(ast.fecha) === String(fechaSel));
+        const presentesCantidad = presentesMesMap.get(idAlumnoStr) || 0;
+        const yaVinoHoy = presentesHoySet.has(idAlumnoStr);
 
-        const opcionesProfesores = (staffData || []).map(s => 
-          `<option value="${s.nombre}" ${s.nombre === profActual ? 'selected' : ''}>${s.nombre}</option>`
-        ).join('');
+        let opcionesProfesores = '';
+        for (let sIdx = 0; sIdx < staffNombres.length; sIdx++) {
+          const sn = staffNombres[sIdx];
+          opcionesProfesores += `<option value="${sn}"${sn === profActual ? ' selected' : ''}>${sn}</option>`;
+        }
 
         let badgeHorario = '';
         if (feriadoActivo && horariosHoy.includes('Feriado')) {
@@ -1004,7 +1032,7 @@
           badgeHorario = `<span style="font-size: 0.7rem; color: #f87171; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); padding: 1px 6px; border-radius: 4px; font-weight: 700;" title="Avisó ausencia para esta fecha (no suma como esperado hoy)">🔴 Avisó falta${detalleHoraAus}</span>`;
         }
 
-        filasHTML += `
+        filasArr.push(`
           <tr style="transition: background 0.15s;">
             <td>
               <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
@@ -1055,10 +1083,10 @@
               </select>
             </td>
           </tr>
-        `;
-      });
+        `);
+      }
 
-      tbody.innerHTML = filasHTML;
+      tbody.innerHTML = filasArr.join('');
     }
 
     function abrirModalAsistenciaMasiva() {
