@@ -447,7 +447,7 @@
       <!-- SECCIÓN EVOLUCIÓN DE LA MATRÍCULA -->
       <div class="card" style="margin-top: 20px;">
         <h3 style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">👥 Evolución de la Matrícula (Altas vs Bajas del Mes)</h3>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;">
           <div style="background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
             <div style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">🟢 Nuevos Alumnos (Altas)</div>
             <div id="cierreAltasMes" style="font-size: 1.8rem; font-weight: 800; color: #10b981; margin-top: 6px;">0</div>
@@ -459,6 +459,14 @@
           <div style="background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
             <div style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">📊 Crecimiento Neto</div>
             <div id="cierreBalanceNeto" style="font-size: 1.8rem; font-weight: 800; color: #3b82f6; margin-top: 6px;">0</div>
+          </div>
+          <div style="background: rgba(168, 85, 247, 0.08); border: 1px solid rgba(168, 85, 247, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+            <div style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">🛡️ Retención Mensual</div>
+            <div id="cierreRetencionMes" style="font-size: 1.8rem; font-weight: 800; color: #c084fc; margin-top: 6px;">—</div>
+          </div>
+          <div style="background: rgba(149, 255, 83, 0.08); border: 1px solid rgba(149, 255, 83, 0.3); border-radius: 12px; padding: 16px; text-align: center;">
+            <div style="color: var(--text-dim); font-size: 0.85rem; font-weight: 600;">💳 Ingreso / Alumno Activo</div>
+            <div id="cierreTicketAlumnoActivo" style="font-size: 1.8rem; font-weight: 800; color: var(--neon-green); margin-top: 6px;">$0</div>
           </div>
         </div>
         <div style="background: rgba(0,0,0,0.2); padding: 14px; border-radius: 10px; border: 1px solid var(--border-color); margin-top: 16px;">
@@ -1916,7 +1924,7 @@
 <script src="js/nucleo.js?v=1"></script>
 <script src="js/clientes.js?v=3"></script>
 <script src="js/asistencias.js?v=2"></script>
-<script src="js/cierre-y-caja.js?v=3"></script>
+<script src="js/cierre-y-caja.js?v=4"></script>
 <script src="js/planes.js?v=1"></script>
 <script src="js/cronograma.js?v=2"></script>
 <script src="js/clases-prof.js?v=1"></script>

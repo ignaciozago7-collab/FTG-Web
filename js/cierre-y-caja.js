@@ -307,6 +307,28 @@
           elBalance.style.color = balanceNeto >= 0 ? 'var(--neon-green)' : 'var(--danger-red)';
         }
 
+        const histMes = (typeof HISTORICO_MATRICULA_FTG !== 'undefined' && HISTORICO_MATRICULA_FTG[periodo]) ? HISTORICO_MATRICULA_FTG[periodo] : null;
+        const activosActuales = histMes
+          ? histMes.activos
+          : (alumnosData || []).filter(a => !(a.inactivo && a.inactivo_pausa_cuota)).length;
+
+        const baseInicioMes = Math.max(1, activosActuales + bajasMes - altasTotales);
+        const rotacionPct = Math.min(100, (bajasMes / baseInicioMes) * 100);
+        const retencionPct = Math.max(0, 100 - rotacionPct);
+
+        const elRetencion = document.getElementById('cierreRetencionMes');
+        if (elRetencion) {
+          const colorRet = retencionPct >= 90 ? 'var(--neon-green)' : (retencionPct >= 80 ? '#fbbf24' : 'var(--danger-red)');
+          elRetencion.style.color = colorRet;
+          elRetencion.innerHTML = `${retencionPct.toFixed(1)}%<div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; font-weight: 600;">Rotación: ${rotacionPct.toFixed(1)}% · Base ${baseInicioMes}</div>`;
+        }
+
+        const ticketPorActivo = activosActuales > 0 ? Math.round(totalMontoCuotas / activosActuales) : 0;
+        const elTicketActivo = document.getElementById('cierreTicketAlumnoActivo');
+        if (elTicketActivo) {
+          elTicketActivo.innerHTML = `$${ticketPorActivo.toLocaleString('es-AR')}<div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; font-weight: 600;">Cuotas ÷ ${activosActuales} activos</div>`;
+        }
+
         const tbodyIntegrantes = document.getElementById('tbodyCierreIntegrantes');
         if (tbodyIntegrantes) {
           tbodyIntegrantes.innerHTML = listadoSocios.map(nombre => {
