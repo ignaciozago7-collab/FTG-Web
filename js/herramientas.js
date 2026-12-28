@@ -308,7 +308,7 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
         try {
             const [resAl, resHist] = await Promise.all([
                 _supabase.from('alumnos').select('id, created_at, fecha_alta, fecha_ingreso, activo'),
-                _supabase.from('alumno_estado_historial').select('alumno_id, tipo, fecha_desde, fecha_hasta').in('tipo', ['baja', 'inactivo'])
+                _supabase.from('alumno_estado_historial').select('alumno_id, tipo, pausa_cuota, fecha_desde, fecha_hasta').in('tipo', ['baja', 'inactivo'])
             ]);
             if (!resAl.error && Array.isArray(resAl.data) && resAl.data.length > 0) {
                 todosAlumnos = resAl.data;
@@ -359,26 +359,46 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
                 const fh = b.fecha_hasta ? String(b.fecha_hasta).slice(0, 10) : null;
                 return fd && fd <= mes.fin && (!fh || fh > mes.fin);
             });
-            if (dadoDeBajaAlCierre) return;
+            const enBajaTemporalAlCierre = hist.some(h => {
+                if (h.tipo !== 'inactivo' || !h.pausa_cuota) return false;
+                const fd = h.fecha_desde ? String(h.fecha_desde).slice(0, 10) : null;
+                const fh = h.fecha_hasta ? String(h.fecha_hasta).slice(0, 10) : null;
+                return fd && fd <= mes.fin && (!fh || fh > mes.fin);
+            });
+            if (dadoDeBajaAlCierre || enBajaTemporalAlCierre) return;
 
             if (a.activo === false && bajasAl.length === 0) return;
 
             activosMes++;
         });
 
-        const bajasMes = historialEstados.filter(h => {
+        let bajasDefMes = 0;
+        let bajasTempMes = 0;
+        let reincMes = 0;
+        historialEstados.forEach(h => {
             const fd = h.fecha_desde ? String(h.fecha_desde).slice(0, 10) : '';
-            return fd >= mes.inicio && fd <= mes.fin;
-        }).length;
+            const fh = h.fecha_hasta ? String(h.fecha_hasta).slice(0, 10) : '';
+            if (fd >= mes.inicio && fd <= mes.fin) {
+                if (h.tipo === 'baja') bajasDefMes++;
+                else if (h.tipo === 'inactivo' && h.pausa_cuota) bajasTempMes++;
+            }
+            if (h.tipo === 'inactivo' && h.pausa_cuota && fh >= mes.inicio && fh <= mes.fin) {
+                reincMes++;
+            }
+        });
+        const bajasMes = bajasDefMes + bajasTempMes;
 
         mes.activos = activosMes;
+        mes.bajasDef = bajasDefMes;
+        mes.bajasTemp = bajasTempMes;
+        mes.reinc = reincMes;
         // Septiembre 2026 fue la carga inicial masiva de alumnos a Supabase: su created_at incluye alumnos previos de agosto 2026.
         // Estimamos las altas reales de ese mes en base a la diferencia contra agosto 2026 + bajas registradas.
         if (mes.clave === '2026-09' && HISTORICO_MATRICULA_FTG['2026-08']) {
             const prevAct = HISTORICO_MATRICULA_FTG['2026-08'].activos;
             mes.altas = Math.max(0, (activosMes - prevAct) + bajasMes);
         } else {
-            mes.altas = altasMes;
+            mes.altas = altasMes + reincMes;
         }
         mes.bajas = bajasMes;
     });
@@ -390,6 +410,9 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
             const movStr = (b.altas === null || b.bajas === null)
                 ? `<span style="color: var(--text-dim);">Inicio registro</span>`
                 : `<span style="color: #10b981;">+${b.altas}</span><span style="color: var(--text-dim);">·</span><span style="color: #ef4444;">-${b.bajas}</span>`;
+            const tempTag = (b.bajasTemp && b.bajasTemp > 0)
+                ? `<div style="font-size: 0.65rem; color: #fbbf24; margin-top: 2px; font-weight: 600;">⏸️ ${b.bajasTemp} temp.</div>`
+                : '';
             return `
               <div style="background: ${esUltimo ? 'rgba(149, 255, 83, 0.08)' : 'rgba(255,255,255,0.03)'}; border: 1px solid ${esUltimo ? 'rgba(149, 255, 83, 0.35)' : 'var(--border-color)'}; border-radius: 8px; padding: 8px 10px; text-align: center;">
                 <div style="font-size: 0.75rem; color: var(--text-dim); font-weight: 700;">${b.etiqueta}</div>
@@ -397,6 +420,7 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
                 <div style="font-size: 0.72rem; display: flex; justify-content: center; gap: 6px; font-weight: 700;">
                   ${movStr}
                 </div>
+                ${tempTag}
               </div>
             `;
         }).join('');
@@ -436,9 +460,11 @@ async function renderizarGraficoMatricula6Meses(anioBase, mesBase) {
                             }
                             const neto = m.altas - m.bajas;
                             const signo = neto > 0 ? '+' : '';
+                            const detalleAltas = (m.reinc && m.reinc > 0) ? ` (incl. ${m.reinc} reinc.)` : '';
+                            const detalleBajas = (m.bajasTemp && m.bajasTemp > 0) ? ` (${m.bajasDef || 0} def. + ${m.bajasTemp} temp.)` : '';
                             return [
-                                `🟢 Altas del mes: +${m.altas}`,
-                                `🔴 Bajas / Inactivos: -${m.bajas}`,
+                                `🟢 Altas del mes: +${m.altas}${detalleAltas}`,
+                                `🔴 Bajas / Temp.: -${m.bajas}${detalleBajas}`,
                                 `📊 Variación neta: ${signo}${neto}`
                             ];
                         }

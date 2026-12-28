@@ -242,7 +242,7 @@
         const elTotalAct = document.getElementById('cierreTotalActividades');
         if (elTotalAct) elTotalAct.innerText = `$${totalActividades.toLocaleString('es-AR')}`;
 
-        // EVOLUCIÓN DE LA MATRÍCULA (Altas vs Bajas del Mes)
+        // EVOLUCIÓN DE LA MATRÍCULA (Altas vs Bajas del Mes, incluyendo bajas temporales sin cuota)
         let altasMes = 0;
         if (alumnosData && alumnosData.length) {
           altasMes = alumnosData.filter(a => {
@@ -251,28 +251,55 @@
           }).length;
         }
 
-        let bajasMes = 0;
+        let bajasDefinitivas = 0;
+        let bajasTemporales = 0;
+        let reincTemporales = 0;
         try {
-          const { data: histBajas } = await _supabase
-            .from('alumno_estado_historial')
-            .select('id, tipo, fecha_desde')
-            .gte('fecha_desde', fechaInicio)
-            .lte('fecha_desde', fechaFin)
-            .in('tipo', ['baja', 'inactivo']);
-          if (histBajas) {
-            bajasMes = histBajas.length;
+          const [resBajasMes, resReincMes] = await Promise.all([
+            _supabase
+              .from('alumno_estado_historial')
+              .select('id, tipo, pausa_cuota, fecha_desde')
+              .gte('fecha_desde', fechaInicio)
+              .lte('fecha_desde', fechaFin)
+              .in('tipo', ['baja', 'inactivo']),
+            _supabase
+              .from('alumno_estado_historial')
+              .select('id, fecha_hasta')
+              .eq('tipo', 'inactivo')
+              .eq('pausa_cuota', true)
+              .gte('fecha_hasta', fechaInicio)
+              .lte('fecha_hasta', fechaFin)
+          ]);
+          if (resBajasMes.data) {
+            resBajasMes.data.forEach(h => {
+              if (h.tipo === 'baja') bajasDefinitivas++;
+              else if (h.tipo === 'inactivo' && h.pausa_cuota) bajasTemporales++;
+            });
+          }
+          if (resReincMes.data) {
+            reincTemporales = resReincMes.data.length;
           }
         } catch(e) {
           console.warn('Error obteniendo bajas para cierre:', e);
         }
 
-        const balanceNeto = altasMes - bajasMes;
+        const altasTotales = altasMes + reincTemporales;
+        const bajasMes = bajasDefinitivas + bajasTemporales;
+        const balanceNeto = altasTotales - bajasMes;
 
         const elAltas = document.getElementById('cierreAltasMes');
-        if (elAltas) elAltas.innerText = `+${altasMes}`;
+        if (elAltas) {
+          elAltas.innerHTML = reincTemporales > 0
+            ? `+${altasTotales}<div style="font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; font-weight: 600;">${altasMes} nuevas · ${reincTemporales} reinc.</div>`
+            : `+${altasMes}`;
+        }
 
         const elBajas = document.getElementById('cierreBajasMes');
-        if (elBajas) elBajas.innerText = `-${bajasMes}`;
+        if (elBajas) {
+          elBajas.innerHTML = bajasTemporales > 0
+            ? `-${bajasMes}<div style="font-size: 0.72rem; color: #fbbf24; margin-top: 2px; font-weight: 600;">${bajasDefinitivas} def. · ${bajasTemporales} temp. (sin cuota)</div>`
+            : `-${bajasMes}`;
+        }
 
         const elBalance = document.getElementById('cierreBalanceNeto');
         if (elBalance) {
